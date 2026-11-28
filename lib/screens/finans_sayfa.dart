@@ -8,6 +8,7 @@ import '../models/fatura.dart';
 import '../models/harcama.dart';
 import '../models/proje.dart';
 import '../services/image_service.dart';
+import 'package:intl/intl.dart';
 import '../services/storage_service.dart';
 import '../theme/theme_colors.dart';
 
@@ -364,6 +365,22 @@ class _FinansSayfaPageState extends State<FinansSayfaPage> with SingleTickerProv
         .fold(0.0, (sum, item) => sum + item.tutar);
   }
 
+  Future<void> _resimIndir(String path) async {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(const SnackBar(content: Text('Fotoğraf indiriliyor...'), duration: Duration(seconds: 1)));
+    try {
+      final mesaj = await ImageService.fotografIndir(
+        path,
+        dosyaAdiKoku: 'santiyepro_fis_${DateFormat('dd-MM-yyyy_HHmmss').format(DateTime.now())}',
+      );
+      if (mesaj != null) {
+        messenger.showSnackBar(SnackBar(content: Text(mesaj), backgroundColor: Colors.green));
+      }
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('İndirilemedi: $e'), backgroundColor: Colors.red));
+    }
+  }
+
   void _resimGoster(String path) {
     showDialog(
       context: context,
@@ -380,10 +397,22 @@ class _FinansSayfaPageState extends State<FinansSayfaPage> with SingleTickerProv
               ),
             ),
             const SizedBox(height: 10),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(context),
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.white),
-              child: const Text("Kapat", style: TextStyle(color: Colors.black)),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                ElevatedButton.icon(
+                  onPressed: () => _resimIndir(path),
+                  style: ElevatedButton.styleFrom(backgroundColor: Colors.white),
+                  icon: const Icon(Icons.download, color: Colors.black),
+                  label: const Text("İndir", style: TextStyle(color: Colors.black)),
+                ),
+                const SizedBox(width: 12),
+                ElevatedButton(
+                  onPressed: () => Navigator.pop(context),
+                  style: ElevatedButton.styleFrom(backgroundColor: Colors.white),
+                  child: const Text("Kapat", style: TextStyle(color: Colors.black)),
+                ),
+              ],
             )
           ],
         ),
