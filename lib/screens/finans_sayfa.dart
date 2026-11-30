@@ -8,6 +8,7 @@ import '../models/fatura.dart';
 import '../models/harcama.dart';
 import '../models/proje.dart';
 import '../services/image_service.dart';
+import 'package:intl/intl.dart';
 import '../services/storage_service.dart';
 import '../theme/theme_colors.dart';
 
@@ -365,28 +366,97 @@ class _FinansSayfaPageState extends State<FinansSayfaPage> with SingleTickerProv
   }
 
   void _resimGoster(String path) {
+    bool indiriliyor = false;
+    String? mesaj;
+    bool hata = false;
     showDialog(
       context: context,
-      builder: (context) => Dialog(
-        backgroundColor: Colors.transparent,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              constraints: const BoxConstraints(maxHeight: 500),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: ImageService.buildImage(path, fit: BoxFit.contain),
-              ),
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialog) {
+          // Sonuç pencerenin içinde yazılır: bildirim (SnackBar) pencerenin
+          // karartmasının arkasında kalıyor. Sürerken düğme kapalıdır; yoksa
+          // art arda basışlar aynı fotoğrafı birkaç kez kaydeder.
+          Future<void> indir() async {
+            setDialog(() {
+              indiriliyor = true;
+              mesaj = null;
+            });
+            String? sonuc;
+            bool olmadi = false;
+            try {
+              sonuc = await ImageService.fotografIndir(
+                path,
+                dosyaAdiKoku: 'santiyepro_fis_${DateFormat('dd-MM-yyyy_HHmmss').format(DateTime.now())}',
+              );
+            } catch (e) {
+              sonuc = 'İndirilemedi: $e';
+              olmadi = true;
+            }
+            if (!context.mounted) return;
+            setDialog(() {
+              indiriliyor = false;
+              mesaj = sonuc;
+              hata = olmadi;
+            });
+          }
+
+          return Dialog(
+            backgroundColor: Colors.transparent,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  constraints: const BoxConstraints(maxHeight: 500),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: ImageService.buildImage(path, fit: BoxFit.contain),
+                  ),
+                ),
+                if (mesaj != null) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: hata ? Colors.red : Colors.green,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(mesaj!, style: const TextStyle(color: Colors.white)),
+                  ),
+                ],
+                const SizedBox(height: 10),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    // Fotoğrafsız faturada indirilecek bir şey yok.
+                    if (path.trim().isNotEmpty) ...[
+                      ElevatedButton.icon(
+                        onPressed: indiriliyor ? null : indir,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          disabledBackgroundColor: Colors.white70,
+                        ),
+                        icon: indiriliyor
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black),
+                              )
+                            : const Icon(Icons.download, color: Colors.black),
+                        label: const Text("İndir", style: TextStyle(color: Colors.black)),
+                      ),
+                      const SizedBox(width: 12),
+                    ],
+                    ElevatedButton(
+                      onPressed: () => Navigator.pop(context),
+                      style: ElevatedButton.styleFrom(backgroundColor: Colors.white),
+                      child: const Text("Kapat", style: TextStyle(color: Colors.black)),
+                    ),
+                  ],
+                ),
+              ],
             ),
-            const SizedBox(height: 10),
-            ElevatedButton(
-              onPressed: () => Navigator.pop(context),
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.white),
-              child: const Text("Kapat", style: TextStyle(color: Colors.black)),
-            )
-          ],
-        ),
+          );
+        },
       ),
     );
   }
