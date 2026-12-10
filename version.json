@@ -1,4 +1,4 @@
 {
-  "version": "2.9.3+23",
-  "notes": "v2.9.3 Güncellemesi:\n- Hava sesle söylenebilir ve düzeltilebilir; sesli görüşmede okunur.\n- Günlük Rapor kartlarında hava görünür.\n- PDF rapor paylaşmadan önce önizlenir."
+  "version": "2.9.4+24",
+  "notes": "v2.9.4 Güncellemesi:\n- Günlük rapor PDF önizlemesi yakınlaştırılabiliyor: iki parmakla (5 kata kadar), çift dokunarak ya da üstteki büyüteç düğmeleriyle."
 }
