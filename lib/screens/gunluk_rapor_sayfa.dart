@@ -5,13 +5,13 @@ import 'package:intl/intl.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 import '../services/hava_servisi.dart';
 import '../services/rapor_pdf_service.dart';
 import '../models/proje.dart';
 import '../models/gunluk_kayit.dart';
 import '../theme/theme_colors.dart';
+import '../widgets/pdf_goruntuleyici.dart';
 import 'proje_detay_sayfa.dart';
 import '../services/app_log.dart';
 
@@ -637,8 +637,9 @@ class _GunlukRaporSayfaPageState extends State<GunlukRaporSayfaPage> {
   }
 }
 
-/// PDF raporun paylaşılmadan önce sayfa sayfa incelendiği ekran.
-class RaporOnizlemeSayfa extends StatelessWidget {
+/// PDF raporun paylaşılmadan önce sayfa sayfa incelendiği ekran; sayfalar
+/// yakınlaştırılarak okunabilir.
+class RaporOnizlemeSayfa extends StatefulWidget {
   final Uint8List pdf;
   final String dosyaAdi;
   final Future<void> Function() onPaylas;
@@ -650,10 +651,32 @@ class RaporOnizlemeSayfa extends StatelessWidget {
     required this.dosyaAdi,
     required this.onPaylas,
     required this.onKaydet,
+    this.sayfaResimleri,
   });
+
+  /// Testlerde sahte sayfa resimleri vermek için.
+  final Stream<Uint8List> Function(Uint8List pdf)? sayfaResimleri;
+
+  @override
+  State<RaporOnizlemeSayfa> createState() => _RaporOnizlemeSayfaState();
+}
+
+class _RaporOnizlemeSayfaState extends State<RaporOnizlemeSayfa> {
+  final _kontrol = TransformationController();
+  Size _alan = Size.zero;
+
+  @override
+  void dispose() {
+    _kontrol.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final pdf = widget.pdf;
+    final dosyaAdi = widget.dosyaAdi;
+    final onKaydet = widget.onKaydet;
+    final onPaylas = widget.onPaylas;
     final boyut = pdf.length < 1024 * 1024
         ? '${(pdf.length / 1024).ceil()} KB'
         : '${(pdf.length / 1024 / 1024).toStringAsFixed(1)} MB';
@@ -668,22 +691,24 @@ class RaporOnizlemeSayfa extends StatelessWidget {
                 style: TextStyle(fontSize: 11, color: ThemeColors.textSecondary(context))),
           ],
         ),
-      ),
-      body: PdfPreview(
-        build: (_) async => pdf,
-        pdfFileName: dosyaAdi,
-        useActions: false,
-        canChangePageFormat: false,
-        canChangeOrientation: false,
-        canDebug: false,
-        loadingWidget: const Center(child: CircularProgressIndicator()),
-        onError: (context, hata) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text('Önizleme gösterilemedi. Yine de paylaşabilir ya da kaydedebilirsin.',
-                textAlign: TextAlign.center, style: TextStyle(color: ThemeColors.textSecondary(context))),
+        actions: [
+          IconButton(
+            tooltip: 'Uzaklaştır',
+            icon: const Icon(Icons.zoom_out),
+            onPressed: () => PdfGoruntuleyici.yakinlastir(_kontrol, _alan, 1 / 1.5),
           ),
-        ),
+          IconButton(
+            tooltip: 'Yakınlaştır',
+            icon: const Icon(Icons.zoom_in),
+            onPressed: () => PdfGoruntuleyici.yakinlastir(_kontrol, _alan, 1.5),
+          ),
+        ],
+      ),
+      body: LayoutBuilder(
+        builder: (context, kutu) {
+          _alan = Size(kutu.maxWidth, kutu.maxHeight);
+          return PdfGoruntuleyici(pdf: pdf, kontrol: _kontrol, sayfaResimleri: widget.sayfaResimleri);
+        },
       ),
       bottomNavigationBar: SafeArea(
         child: Padding(
