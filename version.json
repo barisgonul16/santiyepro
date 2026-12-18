@@ -1,4 +1,4 @@
 {
-  "version": "2.9.4+24",
-  "notes": "v2.9.4 Güncellemesi:\n- Günlük rapor PDF önizlemesi yakınlaştırılabiliyor: iki parmakla (5 kata kadar), çift dokunarak ya da üstteki büyüteç düğmeleriyle."
+  "version": "2.9.5+25",
+  "notes": "v2.9.5 Güncellemesi:\n- Haritalar: her konumun yanında Paylaş düğmesi. Konum adı, Haritada aç ve Yol tarifi bağlantıları ile koordinat WhatsApp, SMS ya da e-postayla gönderilir."
 }
