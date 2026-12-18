@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../models/json_utils.dart';
 import '../theme/theme_colors.dart';
@@ -49,7 +51,40 @@ class LocationItem {
   }
 }
 
+String _koordinat(double d) {
+  final s = d.toStringAsFixed(6);
+  return s.contains('.') ? s.replaceFirst(RegExp(r'\.?0+$'), '') : s;
+}
+
+/// Konum paylaşılırken gönderilen metin: ad, haritada açma ve yol tarifi
+/// bağlantıları, koordinat. Bağlantılar her telefonda (Google Haritalar ya da
+/// tarayıcı) açılır.
+String konumPaylasimMetni(LocationItem item) {
+  final k = '${_koordinat(item.latitude)},${_koordinat(item.longitude)}';
+  final tur = item.type == 'Diğer' ? '' : ' (${item.type})';
+  return '📍 ${item.name}$tur\n'
+      'Haritada aç: https://www.google.com/maps/search/?api=1&query=$k\n'
+      'Yol tarifi: https://www.google.com/maps/dir/?api=1&destination=$k\n'
+      'Koordinat: ${_koordinat(item.latitude)}, ${_koordinat(item.longitude)}';
+}
+
 class _HaritalarSayfaPageState extends State<HaritalarSayfaPage> {
+  /// Konumu telefonun paylaşma menüsüyle (WhatsApp, SMS, e-posta…) gönderir.
+  /// Paylaşma açılamazsa metin panoya kopyalanır.
+  Future<void> _paylas(LocationItem item) async {
+    final metin = konumPaylasimMetni(item);
+    try {
+      await SharePlus.instance.share(ShareParams(text: metin, subject: item.name));
+    } catch (_) {
+      await Clipboard.setData(ClipboardData(text: metin));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Paylaşma açılamadı; konum panoya kopyalandı.')),
+        );
+      }
+    }
+  }
+
   void _addLocation() {
     final nameController = TextEditingController();
     final latController = TextEditingController();
@@ -334,9 +369,20 @@ class _HaritalarSayfaPageState extends State<HaritalarSayfaPage> {
                              'Lat: ${item.latitude}, Lng: ${item.longitude}',
                              style: TextStyle(color: ThemeColors.textTertiary(context), fontSize: 12),
                            ),
-                           trailing: IconButton(
-                             icon: Icon(Icons.delete, color: Colors.redAccent),
-                             onPressed: () => _deleteLocation(index),
+                           trailing: Row(
+                             mainAxisSize: MainAxisSize.min,
+                             children: [
+                               IconButton(
+                                 tooltip: 'Konumu paylaş',
+                                 icon: const Icon(Icons.share, color: Colors.tealAccent),
+                                 onPressed: () => _paylas(item),
+                               ),
+                               IconButton(
+                                 tooltip: 'Sil',
+                                 icon: const Icon(Icons.delete, color: Colors.redAccent),
+                                 onPressed: () => _deleteLocation(index),
+                               ),
+                             ],
                            ),
                          ),
                       );
