@@ -5,6 +5,8 @@ import 'package:path/path.dart' as path;
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:gal/gal.dart';
 import '../config/app_config.dart';
 import 'app_log.dart';
 
@@ -99,6 +101,56 @@ class ImageService {
       appLog('LOG: Generic Download error: $e');
       return null;
     }
+  }
+
+  /// Fotoğrafı cihaza indirir: telefonda galeriye ("ŞantiyePro" albümü),
+  /// bilgisayarda kullanıcının seçtiği klasöre. Buluttaki fotoğrafın
+  /// küçültülmemiş aslı indirilir. Başarılıysa kullanıcıya gösterilecek
+  /// mesajı, vazgeçildiyse null döner; hata olursa Exception fırlatır.
+  static Future<String?> fotografIndir(String yol, {required String dosyaAdiKoku}) async {
+    Uint8List bytes;
+    if (isNetworkUrl(yol)) {
+      final yanit = await http.get(Uri.parse(yol)).timeout(const Duration(seconds: 60));
+      if (yanit.statusCode != 200) {
+        throw Exception('Fotoğraf indirilemedi (${yanit.statusCode})');
+      }
+      bytes = yanit.bodyBytes;
+    } else {
+      final dosya = File(yol);
+      if (!await dosya.exists()) throw Exception('Fotoğraf bu cihazda bulunamadı');
+      bytes = await dosya.readAsBytes();
+    }
+
+    final kucuk = yol.toLowerCase().split('?').first;
+    final uzanti = kucuk.endsWith('.png')
+        ? 'png'
+        : kucuk.endsWith('.webp')
+            ? 'webp'
+            : (kucuk.endsWith('.heic') || kucuk.endsWith('.heif'))
+                ? 'heic'
+                : 'jpg';
+    final ad = dosyaAdiKoku.replaceAll(RegExp(r'[\\/:*?"<>|\s]+'), '_');
+
+    if (Platform.isAndroid || Platform.isIOS) {
+      if (!await Gal.hasPermission(toAlbum: true)) {
+        if (!await Gal.requestPermission(toAlbum: true)) {
+          throw Exception('Galeriye kaydetme izni verilmedi');
+        }
+      }
+      await Gal.putImageBytes(bytes, album: 'ŞantiyePro', name: ad);
+      return 'Fotoğraf galeriye kaydedildi (ŞantiyePro albümü)';
+    }
+
+    final hedef = await FilePicker.platform.saveFile(
+      dialogTitle: 'Fotoğrafı kaydet',
+      fileName: '$ad.$uzanti',
+      type: FileType.custom,
+      allowedExtensions: [uzanti],
+    );
+    if (hedef == null) return null;
+    final son = hedef.toLowerCase().endsWith('.$uzanti') ? hedef : '$hedef.$uzanti';
+    await File(son).writeAsBytes(bytes, flush: true);
+    return 'Fotoğraf kaydedildi: $son';
   }
 
   static bool isNetworkUrl(String path) {
