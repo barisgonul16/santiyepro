@@ -1,4 +1,4 @@
 {
-  "version": "2.9.5+25",
-  "notes": "v2.9.5 Güncellemesi:\n- Haritalar: her konumun yanında Paylaş düğmesi. Konum adı, Haritada aç ve Yol tarifi bağlantıları ile koordinat WhatsApp, SMS ya da e-postayla gönderilir."
+  "version": "2.9.6+26",
+  "notes": "v2.9.6 Güncellemesi:\n- Ana sayfa: Bugünün kayıtları kartı. Hangi şantiye girildi, hangisi eksik görünür; Gir düğmesi formu doğrudan açar.\n- Tek \"Sesle kayıt gir\" düğmesi: Bir kerede anlat ya da Soru-cevap (eller serbest).\n- Ayarlar > Görünüm: yazı boyutu (Normal, Büyük, Çok büyük). Gri ve küçük yazılar daha okunaklı.\n- Haritalar: ilçe adı ve evden uzaklık; konum silmeden önce onay sorulur."
 }
