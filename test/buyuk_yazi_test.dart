@@ -207,6 +207,14 @@ void main() {
                 onGunlukKayitGuncelle: (_, _, _) {},
               ),
             ));
+        // Ses düğmesinin iki seçeneği de sığmalı.
+        await tester.ensureVisible(find.text('Sesle kayıt gir'));
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.tap(find.text('Sesle kayıt gir'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(find.text('Bir kerede anlat'), findsOneWidget);
+        expect(find.text('Soru-cevap (eller serbest)'), findsOneWidget);
       });
 
       testWidgets('haritalar', (tester) async {
