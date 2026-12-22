@@ -40,14 +40,18 @@ void main() {
     expect((d.girildi, d.gunFarki), (false, 4));
   });
 
-  test('alt yazılar', () {
-    String y(List<GunlukKayit> k) =>
-        BugununKayitlari.altYazi(BugunDurumu.hesapla([_proje('a', 'A')], {'a': k}, _simdi).single);
-    expect(y([_kayit(0, kalipci: 6, demirci: 3)]), '6 kalıpçı, 3 demirci');
-    expect(y([_kayit(0)]), 'Kayıt girildi');
-    expect(y([_kayit(1)]), 'Son kayıt dün');
-    expect(y([_kayit(5)]), 'Son kayıt 5 gün önce');
-    expect(y([]), 'Henüz kayıt yok');
+  test('tarih ve ekip yazısı son kayıttan gelir', () {
+    (String, String) y(List<GunlukKayit> k) {
+      final d = BugunDurumu.hesapla([_proje('a', 'A')], {'a': k}, _simdi).single;
+      return (BugununKayitlari.tarih(d), BugununKayitlari.ekip(d));
+    }
+
+    expect(y([_kayit(1, kalipci: 2), _kayit(0, kalipci: 6, demirci: 3)]), ('bugün', '6 kalıpçı, 3 demirci'));
+    expect(y([_kayit(0)]), ('bugün', ''));
+    expect(y([_kayit(1, demirci: 4)]), ('dün', '4 demirci'));
+    expect(y([_kayit(5, kalipci: 7), _kayit(6, kalipci: 1)]), ('17 Ara', '7 kalıpçı'));
+    expect(y([_kayit(80)]), ('3 Eki', ''));
+    expect(y([]), ('kayıt yok', ''));
   });
 
   Future<(List<String>, List<String>)> ciz(
@@ -69,7 +73,7 @@ void main() {
     return (girilen, acilan);
   }
 
-  testWidgets('sayaç durgun şantiyeyi saymaz; "Gir" formu, satır projeyi açar', (tester) async {
+  testWidgets('sayaç durgun şantiyeyi saymaz; eksik satır formu, diğerleri projeyi açar', (tester) async {
     final (girilen, acilan) = await ciz(tester, [
       _proje('v', 'Vatanpress'),
       _proje('g', 'Gera makina'),
@@ -80,12 +84,15 @@ void main() {
       'i': [_kayit(80)],
     });
     expect(find.text('1 / 2 girildi'), findsOneWidget);
-    expect(find.text('Gir'), findsNWidgets(2)); // girilende düğme yok
-    await tester.tap(find.widgetWithText(FilledButton, 'Gir'));
-    await tester.tap(find.widgetWithText(OutlinedButton, 'Gir'));
+    expect(find.text('Gir'), findsNothing);
+    for (final t in ['bugün', '17 Ara', '3 Eki']) {
+      expect(find.text(t), findsOneWidget);
+    }
+    await tester.tap(find.text('Gera makina'));
+    await tester.tap(find.text('ilave işler'));
     await tester.tap(find.text('Vatanpress'));
-    expect(girilen, ['g', 'i']);
-    expect(acilan, ['v']);
+    expect(girilen, ['g']);
+    expect(acilan, ['i', 'v']);
   });
 
   testWidgets('hepsi girilince "Hepsi girildi"; yalnızca durgun şantiye varsa sayaç yok', (tester) async {

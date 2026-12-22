@@ -11,9 +11,12 @@ class BugunDurumu {
   /// Bugünün kaydı; girilmediyse null.
   final GunlukKayit? bugun;
 
-  /// Son kayıttan bu yana geçen gün (bugün hariç); hiç kayıt yoksa null.
+  /// Bugünden önceki son kayıt; yoksa null.
+  final GunlukKayit? onceki;
+
+  /// [onceki] kayıttan bu yana geçen gün; yoksa null.
   final int? gunFarki;
-  const BugunDurumu(this.proje, this.bugun, this.gunFarki);
+  const BugunDurumu(this.proje, this.bugun, this.onceki, this.gunFarki);
 
   bool get girildi => bugun != null;
 
@@ -28,13 +31,14 @@ class BugunDurumu {
       for (final p in projeler)
         () {
           GunlukKayit? bugunku;
-          DateTime? son;
+          GunlukKayit? onceki;
           for (final k in kayitlar[p.id] ?? const <GunlukKayit>[]) {
             final gun = DateUtils.dateOnly(k.tarih);
             if (gun == bugun) bugunku = k;
-            if (gun.isBefore(bugun) && (son == null || gun.isAfter(son))) son = gun;
+            if (gun.isBefore(bugun) && (onceki == null || gun.isAfter(DateUtils.dateOnly(onceki.tarih)))) onceki = k;
           }
-          return BugunDurumu(p, bugunku, son == null ? null : (bugun.difference(son).inHours / 24).round());
+          return BugunDurumu(p, bugunku, onceki,
+              onceki == null ? null : (bugun.difference(DateUtils.dateOnly(onceki.tarih)).inHours / 24).round());
         }(),
     ];
     return [...liste.where((d) => !d.durgun), ...liste.where((d) => d.durgun)];
@@ -42,7 +46,8 @@ class BugunDurumu {
 }
 
 /// Ana sayfadaki "Bugünün kayıtları": hangi şantiyenin bugünkü kaydı girildi,
-/// hangisi eksik. Eksik olanın "Gir" düğmesi doğrudan o şantiyenin formunu açar.
+/// hangisi eksik. Sağda son kaydın tarihi, altta o günkü ekip yazar. Bugünü
+/// eksik olan satıra dokununca [onGir] (bugünün formu), diğerlerinde [onAc].
 class BugununKayitlari extends StatelessWidget {
   /// Devam eden şantiyeler.
   final List<Proje> projeler;
@@ -65,21 +70,25 @@ class BugununKayitlari extends StatelessWidget {
   /// Bu kadar gündür kayıt yoksa yazı uyarı rengine döner.
   static const int _uyariGunu = 3;
 
-  static String altYazi(BugunDurumu d) {
-    final k = d.bugun;
-    if (k != null) {
-      final ekip = [
-        if (k.kalipci > 0) '${k.kalipci} kalıpçı',
-        if (k.demirci > 0) '${k.demirci} demirci',
-        if (k.diger > 0) '${k.diger} diğer',
-      ].join(', ');
-      return ekip.isEmpty ? 'Kayıt girildi' : ekip;
-    }
-    return switch (d.gunFarki) {
-      null => 'Henüz kayıt yok',
-      1 => 'Son kayıt dün',
-      final f => 'Son kayıt $f gün önce',
-    };
+  static const _aylar = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+
+  /// Son kayıttaki ekip; kayıt yoksa ya da ekip yazılmadıysa boş.
+  static String ekip(BugunDurumu d) {
+    final k = d.bugun ?? d.onceki;
+    if (k == null) return '';
+    return [
+      if (k.kalipci > 0) '${k.kalipci} kalıpçı',
+      if (k.demirci > 0) '${k.demirci} demirci',
+      if (k.diger > 0) '${k.diger} diğer',
+    ].join(', ');
+  }
+
+  /// Son kaydın tarihi: "bugün", "dün", "17 Ara" ya da "kayıt yok".
+  static String tarih(BugunDurumu d) {
+    if (d.girildi) return 'bugün';
+    final son = d.onceki?.tarih;
+    if (son == null) return 'kayıt yok';
+    return d.gunFarki == 1 ? 'dün' : '${son.day} ${_aylar[son.month - 1]}';
   }
 
   @override
@@ -141,10 +150,11 @@ class BugununKayitlari extends StatelessWidget {
     final soluk = ThemeColors.textTertiary(context);
     final renk = d.girildi ? ThemeColors.iyi(context) : (d.durgun ? soluk : ThemeColors.uyari(context));
     final gecikti = !d.girildi && !d.durgun && (d.gunFarki ?? 0) >= _uyariGunu;
+    final altYazi = ekip(d);
     return InkWell(
-      onTap: () => onAc(d.proje),
+      onTap: () => d.girildi || d.durgun ? onAc(d.proje) : onGir(d.proje),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         child: Row(
           children: [
             Icon(d.girildi ? Icons.check_circle : Icons.radio_button_unchecked,
@@ -161,27 +171,20 @@ class BugununKayitlari extends StatelessWidget {
                           color: d.durgun ? ThemeColors.textSecondary(context) : ThemeColors.textPrimary(context),
                           fontSize: 16,
                           fontWeight: FontWeight.w600)),
-                  Text(altYazi(d),
-                      style: TextStyle(
-                          color: gecikti ? renk : (d.durgun ? soluk : ThemeColors.textSecondary(context)), fontSize: 14)),
+                  if (altYazi.isNotEmpty)
+                    Text(altYazi,
+                        style: TextStyle(
+                            color: d.durgun ? soluk : ThemeColors.textSecondary(context), fontSize: 14)),
                 ],
               ),
             ),
             const SizedBox(width: 8),
-            if (d.girildi)
-              Icon(Icons.chevron_right, color: soluk)
-            else if (d.durgun)
-              OutlinedButton(
-                onPressed: () => onGir(d.proje),
-                style: OutlinedButton.styleFrom(foregroundColor: ThemeColors.textSecondary(context)),
-                child: const Text('Gir', style: TextStyle(fontSize: 15)),
-              )
-            else
-              FilledButton(
-                onPressed: () => onGir(d.proje),
-                style: FilledButton.styleFrom(backgroundColor: Colors.green.shade700, foregroundColor: Colors.white),
-                child: const Text('Gir', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
-              ),
+            Text(tarih(d),
+                style: TextStyle(
+                    color: d.girildi || d.durgun || gecikti ? renk : ThemeColors.textSecondary(context),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600)),
+            Icon(Icons.chevron_right, color: soluk),
           ],
         ),
       ),
