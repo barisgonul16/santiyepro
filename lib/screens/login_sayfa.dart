@@ -152,7 +152,7 @@ class _LoginSayfaState extends State<LoginSayfa> {
                       Expanded(child: Divider(color: Colors.white24)),
                       Padding(
                         padding: EdgeInsets.symmetric(horizontal: 10),
-                        child: Text('VEYA', style: TextStyle(color: Colors.white54, fontSize: 12)),
+                        child: Text('VEYA', style: TextStyle(color: Colors.white70, fontSize: 12)),
                       ),
                       Expanded(child: Divider(color: Colors.white24)),
                     ],

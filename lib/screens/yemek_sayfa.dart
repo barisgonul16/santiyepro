@@ -322,12 +322,19 @@ class _YemekSayfaPageState extends State<YemekSayfaPage> {
                         child: Text('${DateTime.now().year - 5 + index}'),
                       )),
                     ),
-                    const Spacer(),
-                    if (_useMonthlyFilter)
-                      Text(
-                        '${_aylar[_selectedMonth - 1]} $_selectedYear',
-                        style: const TextStyle(color: Colors.orangeAccent, fontSize: 12, fontWeight: FontWeight.bold),
-                      ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _useMonthlyFilter
+                          ? Text(
+                              '${_aylar[_selectedMonth - 1]} $_selectedYear',
+                              textAlign: TextAlign.right,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  color: Colors.orangeAccent, fontSize: 12, fontWeight: FontWeight.bold),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 10),
@@ -429,7 +436,7 @@ class _YemekSayfaPageState extends State<YemekSayfaPage> {
                                   if (_ogunDokumu(item).isNotEmpty)
                                     Text(
                                       _ogunDokumu(item),
-                                      style: TextStyle(color: ThemeColors.textTertiary(context), fontSize: 10),
+                                      style: TextStyle(color: ThemeColors.textTertiary(context), fontSize: 12),
                                     ),
                                 ],
                               ),
@@ -562,7 +569,7 @@ class _YemekSayfaPageState extends State<YemekSayfaPage> {
               'TOPLAM  ·  $donemEtiketi',
               style: const TextStyle(
                 color: Colors.orangeAccent,
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: FontWeight.bold,
                 letterSpacing: 0.8,
               ),
@@ -578,7 +585,7 @@ class _YemekSayfaPageState extends State<YemekSayfaPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Kalıpçı', style: TextStyle(color: ThemeColors.textTertiary(context), fontSize: 10)),
+                    Text('Kalıpçı', style: TextStyle(color: ThemeColors.textTertiary(context), fontSize: 12)),
                     Text(
                       '$toplamKalipci',
                       style: TextStyle(color: ThemeColors.textPrimary(context), fontWeight: FontWeight.bold, fontSize: 14),
@@ -592,7 +599,7 @@ class _YemekSayfaPageState extends State<YemekSayfaPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Demirci', style: TextStyle(color: ThemeColors.textTertiary(context), fontSize: 10)),
+                    Text('Demirci', style: TextStyle(color: ThemeColors.textTertiary(context), fontSize: 12)),
                     Text(
                       '$toplamDemirci',
                       style: TextStyle(color: ThemeColors.textPrimary(context), fontWeight: FontWeight.bold, fontSize: 14),
@@ -606,7 +613,7 @@ class _YemekSayfaPageState extends State<YemekSayfaPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Diğer', style: TextStyle(color: ThemeColors.textTertiary(context), fontSize: 10)),
+                    Text('Diğer', style: TextStyle(color: ThemeColors.textTertiary(context), fontSize: 12)),
                     Text(
                       '$toplamDiger',
                       style: TextStyle(color: ThemeColors.textPrimary(context), fontWeight: FontWeight.bold, fontSize: 14),
@@ -620,7 +627,7 @@ class _YemekSayfaPageState extends State<YemekSayfaPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Toplam', style: TextStyle(color: Colors.orangeAccent, fontSize: 10)),
+                    const Text('Toplam', style: TextStyle(color: Colors.orangeAccent, fontSize: 12)),
                     Text(
                       '$genelToplam',
                       style: const TextStyle(
@@ -647,10 +654,12 @@ class _YemekSayfaPageState extends State<YemekSayfaPage> {
         onTap: isSortable ? () => _sirala(column) : null,
         child: Row(
           children: [
-            Text(
-              title,
-              style: TextStyle(color: ThemeColors.textPrimary(context), fontWeight: FontWeight.bold, fontSize: 12),
-              overflow: TextOverflow.ellipsis,
+            Flexible(
+              child: Text(
+                title,
+                style: TextStyle(color: ThemeColors.textPrimary(context), fontWeight: FontWeight.bold, fontSize: 12),
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
             if (isSortable && isSorted)
               Icon(

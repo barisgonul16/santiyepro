@@ -643,7 +643,7 @@ class _NotlarSayfaPageState extends State<NotlarSayfaPage> {
                         : 'Oluşturuldu: ${_formatTarih(not.olusturmaTarihi)}',
                     style: TextStyle(
                       color: ThemeColors.textTertiary(context),
-                      fontSize: 11,
+                      fontSize: 12,
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),

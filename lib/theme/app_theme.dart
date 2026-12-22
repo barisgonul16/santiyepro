@@ -28,7 +28,7 @@ class AppTheme {
     ),
     textTheme: const TextTheme(
       bodyLarge: TextStyle(color: Colors.white),
-      bodyMedium: TextStyle(color: Colors.white70),
+      bodyMedium: TextStyle(color: Color(0xFFD9D9D9)),
       titleLarge: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
     ),
   );
@@ -62,7 +62,7 @@ class AppTheme {
     ),
     textTheme: const TextTheme(
       bodyLarge: TextStyle(color: Color(0xFF1A1A1A)),
-      bodyMedium: TextStyle(color: Color(0xFF4A4A4A)),
+      bodyMedium: TextStyle(color: Color(0xFF333333)),
       titleLarge: TextStyle(color: Color(0xFF1A1A1A), fontWeight: FontWeight.bold),
     ),
   );

@@ -3,6 +3,10 @@ class AppSettings {
   final bool isDarkMode;
   final String sehir;
 
+  /// Tüm uygulamadaki yazıların büyütme katı: 1.0 normal, 1.15 büyük, 1.3 çok büyük.
+  final double yaziOlcegi;
+  static const List<(double, String)> yaziOlcekleri = [(1.0, 'Normal'), (1.15, 'Büyük'), (1.3, 'Çok büyük')];
+
   /// Alt çubuktaki kısayol sayısı.
   static const int kisayolSayisi = 4;
 
@@ -29,6 +33,7 @@ class AppSettings {
     this.bottomNavIndexes = varsayilanKisayollar,
     this.isDarkMode = true,
     this.sehir = 'Bursa',
+    this.yaziOlcegi = 1.0,
   });
 
   Map<String, dynamic> toJson() {
@@ -36,6 +41,7 @@ class AppSettings {
       'bottomNavIndexes': bottomNavIndexes,
       'isDarkMode': isDarkMode,
       'sehir': sehir,
+      'yaziOlcegi': yaziOlcegi,
     };
   }
 
@@ -46,6 +52,7 @@ class AppSettings {
           : List<int>.from(varsayilanKisayollar),
       isDarkMode: json['isDarkMode'] ?? true,
       sehir: json['sehir'] ?? 'Bursa',
+      yaziOlcegi: yaziOlcekleri.any((o) => o.$1 == json['yaziOlcegi']) ? (json['yaziOlcegi'] as num).toDouble() : 1.0,
     );
   }
 
@@ -53,11 +60,13 @@ class AppSettings {
     List<int>? bottomNavIndexes,
     bool? isDarkMode,
     String? sehir,
+    double? yaziOlcegi,
   }) {
     return AppSettings(
       bottomNavIndexes: bottomNavIndexes ?? this.bottomNavIndexes,
       isDarkMode: isDarkMode ?? this.isDarkMode,
       sehir: sehir ?? this.sehir,
+      yaziOlcegi: yaziOlcegi ?? this.yaziOlcegi,
     );
   }
 }

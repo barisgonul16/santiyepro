@@ -578,7 +578,7 @@ class _MalzemelerSayfaPageState extends State<MalzemelerSayfaPage> with SingleTi
         padding: const EdgeInsets.fromLTRB(4, 8, 4, 4),
         child: Text(g.toUpperCase(),
             style: TextStyle(
-                color: Colors.orange.shade700, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8)),
+                color: Colors.orange.shade700, fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.8)),
       );
 
   Widget _santiyelerSekmesi() {

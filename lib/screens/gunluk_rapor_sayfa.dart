@@ -247,8 +247,8 @@ class _GunlukRaporSayfaPageState extends State<GunlukRaporSayfaPage> {
                       Text(
                         'Seçilen Rapor Tarihi',
                         style: TextStyle(
-                          color: isDark ? Colors.white54 : Colors.black54,
-                          fontSize: 11,
+                          color: isDark ? const Color(0xFFB8B8B8) : const Color(0xFF555555),
+                          fontSize: 12,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -290,7 +290,7 @@ class _GunlukRaporSayfaPageState extends State<GunlukRaporSayfaPage> {
                         Text(
                           'Bu tarihte girilmiş şantiye kaydı bulunamadı.',
                           style: TextStyle(
-                            color: isDark ? Colors.white38 : Colors.grey.shade500,
+                            color: isDark ? const Color(0xFFB8B8B8) : const Color(0xFF555555),
                             fontSize: 14,
                             fontWeight: FontWeight.w500,
                           ),
@@ -395,7 +395,7 @@ class _GunlukRaporSayfaPageState extends State<GunlukRaporSayfaPage> {
                                                 children: [
                                                   Icon(Icons.engineering, size: 14, color: Colors.orange),
                                                   SizedBox(width: 4),
-                                                  Text('Kalıpçı Ekibi', style: TextStyle(color: ThemeColors.textTertiary(context), fontSize: 11)),
+                                                  Text('Kalıpçı Ekibi', style: TextStyle(color: ThemeColors.textTertiary(context), fontSize: 12)),
                                                 ],
                                               ),
                                               const SizedBox(height: 4),
@@ -424,7 +424,7 @@ class _GunlukRaporSayfaPageState extends State<GunlukRaporSayfaPage> {
                                                 children: [
                                                   Icon(Icons.hardware, size: 14, color: Colors.orange),
                                                   SizedBox(width: 4),
-                                                  Text('Demirci Ekibi', style: TextStyle(color: ThemeColors.textTertiary(context), fontSize: 11)),
+                                                  Text('Demirci Ekibi', style: TextStyle(color: ThemeColors.textTertiary(context), fontSize: 12)),
                                                 ],
                                               ),
                                               const SizedBox(height: 4),
@@ -453,14 +453,14 @@ class _GunlukRaporSayfaPageState extends State<GunlukRaporSayfaPage> {
                                                 children: [
                                                   Icon(Icons.opacity, size: 14, color: Colors.blueAccent),
                                                   SizedBox(width: 4),
-                                                  Text('Beton', style: TextStyle(color: ThemeColors.textTertiary(context), fontSize: 11)),
+                                                  Text('Beton', style: TextStyle(color: ThemeColors.textTertiary(context), fontSize: 12)),
                                                 ],
                                               ),
                                               const SizedBox(height: 4),
                                               Text(
                                                 kayit.beton.isEmpty ? '-' : kayit.beton,
                                                 style: TextStyle(
-                                                  color: kayit.beton.isEmpty ? Colors.white30 : Colors.white,
+                                                  color: kayit.beton.isEmpty ? Colors.white60 : Colors.white,
                                                   fontWeight: FontWeight.bold,
                                                   fontSize: 13,
                                                 ),
@@ -490,7 +490,7 @@ class _GunlukRaporSayfaPageState extends State<GunlukRaporSayfaPage> {
                                                   children: [
                                                     Icon(Icons.architecture, size: 14, color: Colors.teal),
                                                     SizedBox(width: 4),
-                                                    Text('Vinç Kullanımı', style: TextStyle(color: ThemeColors.textTertiary(context), fontSize: 11)),
+                                                    Text('Vinç Kullanımı', style: TextStyle(color: ThemeColors.textTertiary(context), fontSize: 12)),
                                                   ],
                                                 ),
                                                 const SizedBox(height: 4),
@@ -516,7 +516,7 @@ class _GunlukRaporSayfaPageState extends State<GunlukRaporSayfaPage> {
                                                   children: [
                                                     Icon(Icons.payments, size: 14, color: Colors.teal),
                                                     SizedBox(width: 4),
-                                                    Text('Yevmiyeler', style: TextStyle(color: ThemeColors.textTertiary(context), fontSize: 11)),
+                                                    Text('Yevmiyeler', style: TextStyle(color: ThemeColors.textTertiary(context), fontSize: 12)),
                                                   ],
                                                 ),
                                                 const SizedBox(height: 4),
@@ -550,8 +550,8 @@ class _GunlukRaporSayfaPageState extends State<GunlukRaporSayfaPage> {
                                           Text(
                                             'Notlar',
                                             style: TextStyle(
-                                              color: isDark ? Colors.white54 : Colors.black54,
-                                              fontSize: 11,
+                                              color: isDark ? const Color(0xFFB8B8B8) : const Color(0xFF555555),
+                                              fontSize: 12,
                                             ),
                                           ),
                                         ],
@@ -575,7 +575,7 @@ class _GunlukRaporSayfaPageState extends State<GunlukRaporSayfaPage> {
                                         children: [
                                           Icon(Icons.photo_library, size: 14, color: Colors.amber),
                                           SizedBox(width: 4),
-                                          Text('Şantiye Fotoğrafları', style: TextStyle(color: ThemeColors.textTertiary(context), fontSize: 11)),
+                                          Text('Şantiye Fotoğrafları', style: TextStyle(color: ThemeColors.textTertiary(context), fontSize: 12)),
                                         ],
                                       ),
                                       const SizedBox(height: 8),
@@ -688,7 +688,7 @@ class _RaporOnizlemeSayfaState extends State<RaporOnizlemeSayfa> {
           children: [
             const Text('Rapor önizleme', style: TextStyle(fontSize: 17)),
             Text('$dosyaAdi · $boyut',
-                style: TextStyle(fontSize: 11, color: ThemeColors.textSecondary(context))),
+                style: TextStyle(fontSize: 12, color: ThemeColors.textSecondary(context))),
           ],
         ),
         actions: [

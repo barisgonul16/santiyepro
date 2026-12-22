@@ -1067,7 +1067,7 @@ class _AnaSayfaPageState extends State<AnaSayfaPage> with WidgetsBindingObserver
                             ),
                             child: const Text(
                               'Takvim',
-                              style: TextStyle(color: Colors.blue, fontSize: 10, fontWeight: FontWeight.bold),
+                              style: TextStyle(color: Colors.blue, fontSize: 12, fontWeight: FontWeight.bold),
                             ),
                           ),
                       ],

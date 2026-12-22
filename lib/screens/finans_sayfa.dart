@@ -166,7 +166,7 @@ class _FinansSayfaPageState extends State<FinansSayfaPage> with SingleTickerProv
                                   onTap: () => _resimGoster(fatura.fotoYolu),
                                   title: Text(fatura.aciklama, style: TextStyle(color: ThemeColors.textSecondary(context))),
                                   subtitle: Text("${fatura.tarih.day}/${fatura.tarih.month}/${fatura.tarih.year}", 
-                                      style: TextStyle(color: ThemeColors.textTertiary(context), fontSize: 11)),
+                                      style: TextStyle(color: ThemeColors.textTertiary(context), fontSize: 12)),
                                   trailing: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
@@ -800,7 +800,7 @@ class _FinansSayfaPageState extends State<FinansSayfaPage> with SingleTickerProv
       children: [
         Text(
           title,
-          style: TextStyle(color: ThemeColors.textSecondary(context), fontSize: 11),
+          style: TextStyle(color: ThemeColors.textSecondary(context), fontSize: 12),
         ),
         const SizedBox(height: 4),
         Text(

@@ -2412,7 +2412,7 @@ class _ProjeDetaySayfaState extends State<ProjeDetaySayfa>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: TextStyle(color: ThemeColors.textSecondary(context), fontSize: 12)),
+        Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: ThemeColors.textSecondary(context), fontSize: 14)),
         const SizedBox(height: 5),
         TextField(
           controller: controller,
@@ -3052,7 +3052,7 @@ class _ProjeDetaySayfaState extends State<ProjeDetaySayfa>
                 ),
               ),
               for (final ek in parcalar.skip(1))
-                Text(ek, style: TextStyle(color: ikincil, fontSize: 11)),
+                Text(ek, style: TextStyle(color: ikincil, fontSize: 12)),
             ],
           ),
         ),
@@ -3201,7 +3201,7 @@ class _ProjeDetaySayfaState extends State<ProjeDetaySayfa>
                                         tarihStr,
                                         style: TextStyle(
                                           color: ThemeColors.textPrimary(context),
-                                          fontSize: 10,
+                                          fontSize: 12,
                                           fontWeight: FontWeight.w600,
                                         ),
                                         textAlign: TextAlign.center,
@@ -3528,7 +3528,7 @@ class _FotografGoruntulePageState extends State<FotografGoruntulePage> {
           ),
         ),
         body: const Center(
-          child: Text('Görüntülenecek fotoğraf yok', style: TextStyle(color: Colors.white54)),
+          child: Text('Görüntülenecek fotoğraf yok', style: TextStyle(color: Colors.white70)),
         ),
       );
     }

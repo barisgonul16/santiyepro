@@ -580,12 +580,19 @@ class _YevmiyelerSayfaPageState extends State<YevmiyelerSayfaPage> {
                     child: Text('${DateTime.now().year - 5 + index}'),
                   )),
                 ),
-                const Spacer(),
-                if (_useMonthlyFilter)
-                  Text(
-                    '${_aylar[_selectedMonth - 1]} $_selectedYear Kayıtları',
-                    style: const TextStyle(color: Colors.tealAccent, fontSize: 12, fontWeight: FontWeight.bold),
-                  ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _useMonthlyFilter
+                      ? Text(
+                          '${_aylar[_selectedMonth - 1]} $_selectedYear Kayıtları',
+                          textAlign: TextAlign.right,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style:
+                              const TextStyle(color: Colors.tealAccent, fontSize: 12, fontWeight: FontWeight.bold),
+                        )
+                      : const SizedBox.shrink(),
+                ),
               ],
             ),
           ),
@@ -768,9 +775,12 @@ class _YevmiyelerSayfaPageState extends State<YevmiyelerSayfaPage> {
         onTap: () => _sirala(column),
         child: Row(
           children: [
-            Text(
-              title,
-              style: TextStyle(color: ThemeColors.textPrimary(context), fontWeight: FontWeight.bold, fontSize: 13),
+            Flexible(
+              child: Text(
+                title,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: ThemeColors.textPrimary(context), fontWeight: FontWeight.bold, fontSize: 13),
+              ),
             ),
             if (isSorted)
               Icon(

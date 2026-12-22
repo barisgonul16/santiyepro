@@ -1161,7 +1161,7 @@ Betonarme Hesap Kabulleri:
           const SizedBox(height: 5),
           Text(
             '* Hücreleri düzenlemek için tıklayın. Sütun/Satır işlemleri için ikonları veya uzun basmayı kullanın.',
-            style: TextStyle(color: ThemeColors.textTertiary(context), fontSize: 10),
+            style: TextStyle(color: ThemeColors.textTertiary(context), fontSize: 12),
           ),
         ],
       ),
