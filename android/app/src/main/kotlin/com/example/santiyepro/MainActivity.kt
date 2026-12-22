@@ -1,5 +1,6 @@
 package com.example.santiyepro
 
+import android.location.Geocoder
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -41,6 +42,28 @@ class MainActivity : FlutterActivity() {
                     else -> sonuc.notImplemented()
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "santiyepro/konum")
+            .setMethodCallHandler { cagri, sonuc ->
+                if (cagri.method == "ilce") {
+                    ilce(cagri.argument<Double>("enlem") ?: 0.0, cagri.argument<Double>("boylam") ?: 0.0, sonuc)
+                } else {
+                    sonuc.notImplemented()
+                }
+            }
+    }
+
+    /** Koordinatın ilçe ve ili ("Karacabey, Bursa"); bulunamazsa null. */
+    private fun ilce(enlem: Double, boylam: Double, sonuc: MethodChannel.Result) {
+        Thread {
+            val ad = try {
+                @Suppress("DEPRECATION")
+                val adres = Geocoder(this, Locale("tr", "TR")).getFromLocation(enlem, boylam, 1)?.firstOrNull()
+                listOfNotNull(adres?.subAdminArea, adres?.adminArea).distinct().joinToString(", ").ifEmpty { null }
+            } catch (e: Exception) {
+                null // internet yok ya da servis yanıt vermedi
+            }
+            ana.post { sonuc.success(ad) }
+        }.start()
     }
 
     private fun hazirla(sonuc: MethodChannel.Result) {
