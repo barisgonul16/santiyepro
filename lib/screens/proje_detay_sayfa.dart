@@ -3430,6 +3430,7 @@ class _FotografGoruntulePageState extends State<FotografGoruntulePage> {
   late PageController _pageController;
   bool _showAppBar = true;
   bool _paylasiliyor = false;
+  bool _indiriliyor = false;
 
   /// Fotoğrafı telefonun paylaşma menüsüyle gönderir (WhatsApp, e-posta...).
   /// Buluttaki fotoğraf önce geçici klasöre indirilir.
@@ -3465,6 +3466,33 @@ class _FotografGoruntulePageState extends State<FotografGoruntulePage> {
       }
     } finally {
       if (mounted) setState(() => _paylasiliyor = false);
+    }
+  }
+
+  /// Fotoğrafı telefonda galeriye, bilgisayarda seçilen klasöre indirir.
+  Future<void> _indir(int index) async {
+    final item = widget.fotograflar[index];
+    final yol = (item['yol'] ?? '').toString();
+    final tarihStr = _formatTarih(item['tarih']);
+    setState(() => _indiriliyor = true);
+    try {
+      final mesaj = await ImageService.fotografIndir(
+        yol,
+        dosyaAdiKoku: 'santiyepro_${tarihStr.isNotEmpty ? tarihStr.replaceAll('.', '-') : DateFormat('dd-MM-yyyy').format(DateTime.now())}_${index + 1}',
+      );
+      if (mesaj != null && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(mesaj), backgroundColor: Colors.green),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('İndirilemedi: $e'), backgroundColor: Colors.red),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _indiriliyor = false);
     }
   }
 
@@ -3553,6 +3581,13 @@ class _FotografGoruntulePageState extends State<FotografGoruntulePage> {
                 style: const TextStyle(color: Colors.white, fontSize: 16),
               ),
               actions: [
+                IconButton(
+                  tooltip: 'İndir',
+                  icon: _indiriliyor
+                      ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : const Icon(Icons.download, color: Colors.white),
+                  onPressed: _indiriliyor ? null : () => _indir(safeIndex),
+                ),
                 IconButton(
                   tooltip: 'Paylaş',
                   icon: _paylasiliyor
