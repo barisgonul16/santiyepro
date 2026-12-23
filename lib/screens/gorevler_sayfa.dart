@@ -284,7 +284,7 @@ class _GorevlerSayfaPageState extends State<GorevlerSayfaPage> {
                                 '$toplamSayisi',
                                 style: TextStyle(
                                   color: ThemeColors.textPrimary(context),
-                                  fontSize: 8,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
@@ -517,7 +517,7 @@ class _GorevlerSayfaPageState extends State<GorevlerSayfaPage> {
     return ElevatedButton.icon(
       onPressed: onPressed,
       icon: Icon(icon, size: 14),
-      label: Text(label, style: TextStyle(fontSize: 11)),
+      label: Text(label, style: TextStyle(fontSize: 12)),
       style: ElevatedButton.styleFrom(
         backgroundColor: color,
         foregroundColor: Colors.white,
@@ -682,7 +682,7 @@ class _GorevlerSayfaPageState extends State<GorevlerSayfaPage> {
                                 '$toplamSayisi',
                                 style: TextStyle(
                                   color: ThemeColors.textPrimary(context),
-                                  fontSize: 10,
+                                  fontSize: 12,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),

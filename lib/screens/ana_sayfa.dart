@@ -15,6 +15,7 @@ import 'dart:io' show Platform;
 import 'package:intl/intl.dart';
 import '../theme/theme_colors.dart';
 import '../widgets/aylik_ozet_karti.dart';
+import '../widgets/bugunun_kayitlari.dart';
 
 class AnaSayfaPage extends StatefulWidget {
   final List<Hatirlatici> hatirlaticilar;
@@ -252,6 +253,9 @@ class _AnaSayfaPageState extends State<AnaSayfaPage> with WidgetsBindingObserver
     return '${tarih.day} ${aylar[tarih.month - 1]} ${tarih.year} ${gunler[tarih.weekday - 1]}';
   }
 
+  /// Sayfa başındaki kısa tarih: "22 Aralık Salı" (yıl olmadan tek satıra sığar).
+  String _baslikTarihi(DateTime t) => _formatTarih(t).replaceFirst(' ${t.year}', '');
+
   String _formatSaat(TimeOfDay saat) {
     return '${saat.hour.toString().padLeft(2, '0')}:${saat.minute.toString().padLeft(2, '0')}';
   }
@@ -295,13 +299,6 @@ class _AnaSayfaPageState extends State<AnaSayfaPage> with WidgetsBindingObserver
         if (mounted) _gorusmeAc(aktifProjeler);
       });
     }
-    // 3-30 gündür kaydı olmayan devam eden şantiyeler. Daha uzun süredir
-    // kayıt girilmeyen (fiilen durmuş) şantiyeler uyarıyı kalabalıklaştırmasın.
-    final kayitsizlar = aktifProjeler.where((p) {
-      final fark = _gunFarki(_sonKayit(p)?.tarih);
-      return p.kayitHatirlatma && fark != null && fark >= _uyariGunSiniri && fark <= 30;
-    }).toList();
-
     return LayoutBuilder(
       builder: (context, constraints) {
         final isMobile = constraints.maxWidth < 800;
@@ -324,7 +321,7 @@ class _AnaSayfaPageState extends State<AnaSayfaPage> with WidgetsBindingObserver
                 children: [
                   Expanded(
                     child: Text(
-                      _formatTarih(DateTime.now()),
+                      _baslikTarihi(DateTime.now()),
                       style: TextStyle(
                         fontSize: isMobile ? 20 : 24,
                         fontWeight: FontWeight.bold,
@@ -342,102 +339,44 @@ class _AnaSayfaPageState extends State<AnaSayfaPage> with WidgetsBindingObserver
               ),
               const SizedBox(height: 14),
 
-              // Bugünün kaydı: elle ya da sesle
-              Row(
-                children: [
-                  Expanded(
-                    child: ElevatedButton.icon(
-                      onPressed: aktifProjeler.isEmpty ? null : () => _bugununKaydiSec(aktifProjeler),
-                      icon: const Icon(Icons.add_circle_outline, size: 24),
-                      label: const Text('Bugünün kaydını gir', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.green.shade700,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Tooltip(
-                    message: 'Sesle kayıt',
-                    child: ElevatedButton(
-                      onPressed: aktifProjeler.isEmpty ? null : () => _sesliKayitAc(aktifProjeler),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.orange,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 18),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                      child: const Icon(Icons.mic, size: 24),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              // Eller serbest: uygulama sorar, sen sesle cevaplarsın.
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: aktifProjeler.isEmpty ? null : () => _gorusmeAc(aktifProjeler),
-                  icon: const Icon(Icons.record_voice_over),
-                  label: const Text('Sesli görüşme (eller serbest)', style: TextStyle(fontWeight: FontWeight.bold)),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.orange,
-                    side: BorderSide(color: Colors.orange.withValues(alpha: 0.6)),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-
               // Claude'un önerdiği, onay bekleyen kayıtlar
               if (_claudeOnerileri.isNotEmpty) ...[
                 _buildClaudeKarti(),
                 const SizedBox(height: 12),
               ],
 
-              // Kayıt girilmeyen şantiyeler uyarısı
-              if (kayitsizlar.isNotEmpty) ...[
-                _buildKayitUyarisi(kayitsizlar, aktifProjeler),
-                const SizedBox(height: 12),
-              ],
-
-              // Devam eden şantiyeler
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Devam eden şantiyeler',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: ThemeColors.textPrimary(context)),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: () => widget.onPageChange(1),
-                    child: Text('Tümü (${widget.projeler.length})'),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
+              // Hangi şantiyenin bugünkü kaydı eksik?
               if (aktifProjeler.isEmpty)
                 _bosKutu('Devam eden şantiye yok')
               else
-                Container(
-                  clipBehavior: Clip.antiAlias,
-                  decoration: BoxDecoration(
-                    color: ThemeColors.cardBackground(context),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Column(
-                    children: [
-                      for (int i = 0; i < aktifProjeler.length; i++) ...[
-                        if (i > 0) Divider(height: 1, color: ThemeColors.divider(context)),
-                        _buildSantiyeSatiri(aktifProjeler[i]),
-                      ],
-                    ],
+                BugununKayitlari(
+                  projeler: aktifProjeler,
+                  kayitlar: widget.projeGunlukKayitlari,
+                  onGir: (p) => _projeyiAc(p, sekme: 1),
+                  onAc: _projeyiAc,
+                ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () => widget.onPageChange(1),
+                  child: Text('Tüm projeler (${widget.projeler.length})'),
+                ),
+              ),
+              const SizedBox(height: 4),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: aktifProjeler.isEmpty ? null : () => _sesleKayitSec(aktifProjeler),
+                  icon: const Icon(Icons.mic, size: 24),
+                  label: const Text('Sesle kayıt gir', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.orange,
+                    foregroundColor: Colors.black,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                 ),
+              ),
               const SizedBox(height: 20),
 
               // Tüm şantiyelerin aylık özeti
@@ -685,15 +624,7 @@ class _AnaSayfaPageState extends State<AnaSayfaPage> with WidgetsBindingObserver
     );
   }
 
-  // --- Şantiyeler, bugünün kaydı ve bulut göstergesi ---
-
-  static const _aylarKisa = [
-    'Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz',
-    'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara',
-  ];
-
-  /// Bu kadar gün kayıt girilmeyen şantiye için ana sayfada uyarı çıkar.
-  static const int _uyariGunSiniri = 3;
+  // --- Bulut göstergesi ve kayıt girişleri ---
 
   bool _yenileniyor = false;
 
@@ -706,21 +637,6 @@ class _AnaSayfaPageState extends State<AnaSayfaPage> with WidgetsBindingObserver
     } finally {
       if (mounted) setState(() => _yenileniyor = false);
     }
-  }
-
-  GunlukKayit? _sonKayit(Proje p) {
-    GunlukKayit? son;
-    for (final k in widget.projeGunlukKayitlari[p.id] ?? const <GunlukKayit>[]) {
-      if (son == null || k.tarih.isAfter(son.tarih)) son = k;
-    }
-    return son;
-  }
-
-  /// Bugünden kaç gün önce (0 = bugün). Kayıt yoksa null.
-  int? _gunFarki(DateTime? t) {
-    if (t == null) return null;
-    final b = DateTime.now();
-    return DateTime(b.year, b.month, b.day).difference(DateTime(t.year, t.month, t.day)).inDays;
   }
 
   Widget _buildBulutGostergesi() {
@@ -745,28 +661,34 @@ class _AnaSayfaPageState extends State<AnaSayfaPage> with WidgetsBindingObserver
         } else {
           ikon = Icons.cloud_done;
           renk = ThemeColors.iyi(context);
-          metin = DateFormat('HH:mm').format(son);
+          metin = ''; // her şey yolunda: simge yeter, saati ipucunda
         }
         return Tooltip(
-          message: 'Bulutla son eşitleme. Dokunarak yenile.',
+          message: son == null
+              ? 'Bulutla eşitlemek için dokun.'
+              : 'Bulutla son eşitleme ${DateFormat('HH:mm').format(son)}. Dokunarak yenile.',
           child: InkWell(
             borderRadius: BorderRadius.circular(20),
             onTap: _yenileniyor ? null : _yenile,
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: renk.withValues(alpha: 0.5)),
-              ),
+              decoration: metin.isEmpty && !_yenileniyor
+                  ? null
+                  : BoxDecoration(
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: renk.withValues(alpha: 0.5)),
+                    ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (_yenileniyor)
                     SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: renk))
                   else
-                    Icon(ikon, size: 18, color: renk),
-                  const SizedBox(width: 6),
-                  Text(_yenileniyor ? 'Eşitleniyor' : metin, style: TextStyle(color: renk, fontSize: 13)),
+                    Icon(ikon, size: metin.isEmpty ? 24 : 18, color: renk),
+                  if (_yenileniyor || metin.isNotEmpty) ...[
+                    const SizedBox(width: 6),
+                    Text(_yenileniyor ? 'Eşitleniyor' : metin, style: TextStyle(color: renk, fontSize: 13)),
+                  ],
                 ],
               ),
             ),
@@ -851,152 +773,40 @@ class _AnaSayfaPageState extends State<AnaSayfaPage> with WidgetsBindingObserver
     if (mounted) setState(() => _ozetSurumu++);
   }
 
-  /// Tek şantiye varsa doğrudan, yoksa seçtirerek bugünün formunu açar.
-  void _bugununKaydiSec(List<Proje> aktifProjeler) {
-    if (aktifProjeler.length == 1) {
-      _projeyiAc(aktifProjeler.first, sekme: 1);
-      return;
-    }
-    showModalBottomSheet(
+  /// Sesle girişin iki yolu: bir kerede anlatmak ya da soru-cevap.
+  void _sesleKayitSec(List<Proje> aktifProjeler) {
+    Widget secenek(BuildContext ctx, IconData simge, String ad, String aciklama, VoidCallback ac) => ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+          leading: CircleAvatar(
+              radius: 24, backgroundColor: Colors.orange, child: Icon(simge, color: Colors.black, size: 26)),
+          title: Text(ad,
+              style: TextStyle(color: ThemeColors.textPrimary(ctx), fontSize: 16, fontWeight: FontWeight.bold)),
+          subtitle: Text(aciklama, style: TextStyle(color: ThemeColors.textSecondary(ctx), fontSize: 14)),
+          onTap: () {
+            Navigator.pop(ctx);
+            ac();
+          },
+        );
+    showModalBottomSheet<void>(
       context: context,
       backgroundColor: ThemeColors.cardBackground(context),
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (ctx) => SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.7),
-          child: ListView(
-            shrinkWrap: true,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
-                child: Text('Hangi şantiye?',
-                    style: TextStyle(color: ThemeColors.textPrimary(ctx), fontSize: 18, fontWeight: FontWeight.bold)),
-              ),
-              for (final p in aktifProjeler)
-                ListTile(
-                  leading: Icon(
-                    _gunFarki(_sonKayit(p)?.tarih) == 0 ? Icons.check_circle : Icons.construction,
-                    color: _gunFarki(_sonKayit(p)?.tarih) == 0 ? ThemeColors.iyi(context) : ThemeColors.uyari(context),
-                  ),
-                  title: Text(p.ad, style: TextStyle(color: ThemeColors.textPrimary(ctx), fontWeight: FontWeight.w600)),
-                  subtitle: Text(
-                    _gunFarki(_sonKayit(p)?.tarih) == 0 ? 'Bugünün kaydı girilmiş' : _sonKayitMetni(p),
-                    style: TextStyle(color: ThemeColors.textSecondary(ctx)),
-                  ),
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    _projeyiAc(p, sekme: 1);
-                  },
-                ),
-              const SizedBox(height: 8),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  String _sonKayitMetni(Proje p) {
-    final son = _sonKayit(p);
-    if (son == null) return 'Henüz kayıt yok';
-    final fark = _gunFarki(son.tarih)!;
-    if (fark == 0) return 'Son kayıt bugün';
-    if (fark == 1) return 'Son kayıt dün';
-    return 'Son kayıt ${son.tarih.day} ${_aylarKisa[son.tarih.month - 1]} ($fark gün önce)';
-  }
-
-  Widget _buildKayitUyarisi(List<Proje> kayitsizlar, List<Proje> aktifProjeler) {
-    final enAz = kayitsizlar.map((p) => _gunFarki(_sonKayit(p)?.tarih)!).reduce((a, b) => a < b ? a : b);
-    return InkWell(
-      borderRadius: BorderRadius.circular(12),
-      onTap: () => _bugununKaydiSec(aktifProjeler),
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: ThemeColors.uyari(context).withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: ThemeColors.uyari(context).withValues(alpha: 0.5)),
-        ),
-        child: Row(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.warning_amber_rounded, color: ThemeColors.uyari(context), size: 26),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${kayitsizlar.length} şantiyede $enAz gündür kayıt girilmedi',
-                    style: TextStyle(color: ThemeColors.uyari(context), fontWeight: FontWeight.bold, fontSize: 15),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    kayitsizlar.map((p) => p.ad).join(', '),
-                    style: TextStyle(color: ThemeColors.textSecondary(context), fontSize: 13),
-                  ),
-                ],
-              ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),
+              child: Text('Sesle kayıt',
+                  style: TextStyle(color: ThemeColors.textPrimary(ctx), fontSize: 18, fontWeight: FontWeight.bold)),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSantiyeSatiri(Proje p) {
-    final son = _sonKayit(p);
-    final fark = _gunFarki(son?.tarih);
-    // Yeşil: bugün/dün, turuncu: birkaç gündür yok, gri: bir aydan uzun
-    // süredir yok ya da hiç yok.
-    final renk = fark == null || fark > 30 || (!p.kayitHatirlatma && fark > 1)
-        ? ThemeColors.textTertiary(context)
-        : (fark <= 1 ? ThemeColors.iyi(context) : ThemeColors.uyari(context));
-    final ekip = son == null
-        ? ''
-        : [
-            if (son.kalipci > 0) '${son.kalipci} kalıpçı',
-            if (son.demirci > 0) '${son.demirci} demirci',
-            if (son.diger > 0) '${son.diger} diğer',
-          ].join(', ');
-    final altSatir = [
-      if (p.aciklama.trim().isNotEmpty) p.aciklama.trim(),
-      if (ekip.isNotEmpty) ekip,
-    ].join(' · ');
-    final tarihMetni = son == null
-        ? 'kayıt yok'
-        : (fark == 0 ? 'bugün' : (fark == 1 ? 'dün' : '${son.tarih.day} ${_aylarKisa[son.tarih.month - 1]}'));
-
-    return InkWell(
-      onTap: () => _projeyiAc(p),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        child: Row(
-          children: [
-            Container(width: 10, height: 10, decoration: BoxDecoration(color: renk, shape: BoxShape.circle)),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(p.ad,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: ThemeColors.textPrimary(context), fontSize: 16, fontWeight: FontWeight.w600)),
-                  if (altSatir.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 2),
-                      child: Text(altSatir,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: ThemeColors.textSecondary(context), fontSize: 13)),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text(tarihMetni, style: TextStyle(color: renk, fontSize: 13, fontWeight: FontWeight.w600)),
-            Icon(Icons.chevron_right, color: ThemeColors.textTertiary(context)),
+            secenek(ctx, Icons.mic, 'Bir kerede anlat', 'Günü anlat, kayıtlar hazırlansın',
+                () => _sesliKayitAc(aktifProjeler)),
+            secenek(ctx, Icons.record_voice_over, 'Soru-cevap (eller serbest)', 'Uygulama sorar, sen sesle cevaplarsın',
+                () => _gorusmeAc(aktifProjeler)),
+            const SizedBox(height: 10),
           ],
         ),
       ),
@@ -1067,7 +877,7 @@ class _AnaSayfaPageState extends State<AnaSayfaPage> with WidgetsBindingObserver
                             ),
                             child: const Text(
                               'Takvim',
-                              style: TextStyle(color: Colors.blue, fontSize: 10, fontWeight: FontWeight.bold),
+                              style: TextStyle(color: Colors.blue, fontSize: 12, fontWeight: FontWeight.bold),
                             ),
                           ),
                       ],

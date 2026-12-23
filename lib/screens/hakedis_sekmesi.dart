@@ -266,7 +266,7 @@ class _HakedisSekmesiState extends State<HakedisSekmesi> with AutomaticKeepAlive
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(k.ad, style: metin),
-                                if (k.ekip.isNotEmpty) Text(k.ekip, style: soluk.copyWith(fontSize: 11)),
+                                if (k.ekip.isNotEmpty) Text(k.ekip, style: soluk.copyWith(fontSize: 12)),
                               ],
                             ),
                           ),

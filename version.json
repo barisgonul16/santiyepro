@@ -1,4 +1,4 @@
 {
-  "version": "2.9.3+23",
-  "notes": "v2.9.3 Güncellemesi:\n- Hava sesle söylenebilir ve düzeltilebilir; sesli görüşmede okunur.\n- Günlük Rapor kartlarında hava görünür.\n- PDF rapor paylaşmadan önce önizlenir."
+  "version": "2.9.7+27",
+  "notes": "v2.9.7 Güncellemesi:\n- Ana sayfa: Gir düğmesi kalktı, yerine son kayıt tarihi (bugün, dün, 17 Ara) ve o günkü ekip yazar.\n- Bugünkü kaydı eksik şantiyeye dokununca bugünün formu doğrudan açılır."
 }

@@ -234,7 +234,7 @@ class ImageService {
                     padding: EdgeInsets.only(top: 4.0),
                     child: Text(
                       'Mobilden yüklenmeli',
-                      style: TextStyle(color: Colors.white38, fontSize: 10),
+                      style: TextStyle(color: Colors.white38, fontSize: 12),
                     ),
                   ),
               ],

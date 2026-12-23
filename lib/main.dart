@@ -191,10 +191,18 @@ class MyAppState extends State<MyApp> {
       // (kenardan kenara). Telefonun alt düğme çubuğu içeriğin (Kaydet
       // düğmeleri, menüdeki profil satırı) üstüne binmesin diye tüm uygulama
       // alt kenarda güvenli alana çekilir.
-      builder: (context, child) => ColoredBox(
-        color: Theme.of(context).scaffoldBackgroundColor,
-        child: SafeArea(top: false, child: child!),
-      ),
+      // Ayarlar > Yazı boyutu: telefonun kendi yazı boyutunun üstüne çarpılır.
+      builder: (context, child) {
+        final mq = MediaQuery.of(context);
+        final sistem = mq.textScaler.scale(1);
+        return MediaQuery(
+          data: mq.copyWith(textScaler: TextScaler.linear(sistem * _settings.yaziOlcegi)),
+          child: ColoredBox(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            child: SafeArea(top: false, child: child!),
+          ),
+        );
+      },
       home: const AuthWrapper(),
     );
   }
@@ -1376,7 +1384,7 @@ class _MainScreenState extends State<MainScreen> {
                       girdi.toUpperCase(),
                       style: TextStyle(
                         color: ThemeColors.textTertiary(context),
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.bold,
                         letterSpacing: 1.2,
                       ),
@@ -1498,7 +1506,7 @@ class _MainScreenState extends State<MainScreen> {
                               FirebaseAuth.instance.currentUser?.email ?? '',
                               style: TextStyle(
                                 color: ThemeColors.textTertiary(context),
-                                fontSize: 11,
+                                fontSize: 12,
                               ),
                               overflow: TextOverflow.ellipsis,
                             ),

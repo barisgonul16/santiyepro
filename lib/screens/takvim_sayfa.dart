@@ -266,7 +266,7 @@ class _TakvimSayfaPageState extends State<TakvimSayfaPage> {
                            const SizedBox(height: 2),
                            Text(
                              "Son Güncelleme",
-                             style: TextStyle(fontSize: 8, color: ThemeColors.textTertiary(context)),
+                             style: TextStyle(fontSize: 12, color: ThemeColors.textTertiary(context)),
                            )
                         ],
                       )
@@ -330,7 +330,7 @@ class _TakvimSayfaPageState extends State<TakvimSayfaPage> {
                       sliver: SliverGrid(
                         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: 7,
-                          childAspectRatio: Platform.isWindows ? 2.0 : 0.85, 
+                          childAspectRatio: MediaQuery.sizeOf(context).width > 700 ? 2.0 : 0.85, 
                           mainAxisSpacing: Platform.isWindows ? 2 : 3, 
                           crossAxisSpacing: Platform.isWindows ? 2 : 3, 
                         ),
@@ -393,7 +393,10 @@ class _TakvimSayfaPageState extends State<TakvimSayfaPage> {
     bool isToday = DateUtils.isSameDay(date, DateTime.now());
     bool isFuture = date.isAfter(DateTime.now()) && !isToday;
 
-    return GestureDetector(
+    // Yazı boyutu ayarı gün rakamını hücreye sığacak kadar büyütür.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.15,
+      child: GestureDetector(
       onTap: () => setState(() => _selectedDay = date),
       child: Container(
         decoration: BoxDecoration(
@@ -441,6 +444,7 @@ class _TakvimSayfaPageState extends State<TakvimSayfaPage> {
           ],
         ),
       ),
+    ),
     );
   }
 

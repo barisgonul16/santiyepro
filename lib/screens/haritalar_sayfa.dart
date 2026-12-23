@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../models/json_utils.dart';
+import '../services/konum_adi.dart';
 import '../theme/theme_colors.dart';
 
 class HaritalarSayfaPage extends StatefulWidget {
@@ -49,7 +52,84 @@ class LocationItem {
   }
 }
 
+String _koordinat(double d) {
+  final s = d.toStringAsFixed(6);
+  return s.contains('.') ? s.replaceFirst(RegExp(r'\.?0+$'), '') : s;
+}
+
+/// Konum paylaşılırken gönderilen metin: ad, haritada açma ve yol tarifi
+/// bağlantıları, koordinat. Bağlantılar her telefonda (Google Haritalar ya da
+/// tarayıcı) açılır.
+String konumPaylasimMetni(LocationItem item) {
+  final k = '${_koordinat(item.latitude)},${_koordinat(item.longitude)}';
+  final tur = item.type == 'Diğer' ? '' : ' (${item.type})';
+  return '📍 ${item.name}$tur\n'
+      'Haritada aç: https://www.google.com/maps/search/?api=1&query=$k\n'
+      'Yol tarifi: https://www.google.com/maps/dir/?api=1&destination=$k\n'
+      'Koordinat: ${_koordinat(item.latitude)}, ${_koordinat(item.longitude)}';
+}
+
+/// Kartta adın altında yazan satır: "Karacabey · evden 38 km". İl, evle aynıysa
+/// yazılmaz ([evIlce] evin "ilçe, il" metnidir).
+/// Uzaklık, kayıtlı "Ev" konumundan kuş uçuşu hesaplanır. İkisi de yoksa
+/// konumun türü yazılır.
+String konumAciklamasi(LocationItem item, List<LocationItem> hepsi, String? ilce, {String? evIlce}) {
+  final evler = hepsi.where((k) => k.type == 'Ev');
+  final ev = evler.isEmpty ? null : evler.first;
+  if (ilce != null && evIlce != null && item.type != 'Ev' && ilce.contains(', ')) {
+    final il = ilce.split(', ').last;
+    if (evIlce.split(', ').last == il) ilce = ilce.split(', ').first;
+  }
+  final parcalar = [
+    ?ilce,
+    if (ev != null && item.type != 'Ev')
+      'evden ${KonumAdi.uzaklikMetni(KonumAdi.uzaklikKm(ev.latitude, ev.longitude, item.latitude, item.longitude))}',
+  ];
+  return parcalar.isEmpty ? item.type : parcalar.join(' · ');
+}
+
 class _HaritalarSayfaPageState extends State<HaritalarSayfaPage> {
+  /// Konum → ilçe adı; geldikçe dolar.
+  final Map<String, String> _ilceler = {};
+  String _anahtar(LocationItem k) => '${k.latitude},${k.longitude}';
+
+  @override
+  void initState() {
+    super.initState();
+    _ilceleriAl();
+  }
+
+  @override
+  void didUpdateWidget(HaritalarSayfaPage eski) {
+    super.didUpdateWidget(eski);
+    _ilceleriAl();
+  }
+
+  Future<void> _ilceleriAl() async {
+    for (final k in List.of(widget.savedLocations)) {
+      if (_ilceler.containsKey(_anahtar(k))) continue;
+      final ad = await KonumAdi.ilce(k.latitude, k.longitude);
+      if (!mounted) return;
+      if (ad != null) setState(() => _ilceler[_anahtar(k)] = ad);
+    }
+  }
+
+  /// Konumu telefonun paylaşma menüsüyle (WhatsApp, SMS, e-posta…) gönderir.
+  /// Paylaşma açılamazsa metin panoya kopyalanır.
+  Future<void> _paylas(LocationItem item) async {
+    final metin = konumPaylasimMetni(item);
+    try {
+      await SharePlus.instance.share(ShareParams(text: metin, subject: item.name));
+    } catch (_) {
+      await Clipboard.setData(ClipboardData(text: metin));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Paylaşma açılamadı; konum panoya kopyalandı.')),
+        );
+      }
+    }
+  }
+
   void _addLocation() {
     final nameController = TextEditingController();
     final latController = TextEditingController();
@@ -197,8 +277,24 @@ class _HaritalarSayfaPageState extends State<HaritalarSayfaPage> {
     );
   }
 
-  void _deleteLocation(int index) {
-    widget.onDeleteLocation(index);
+  /// Paylaş düğmesinin yanında yanlışlıkla silinmesin diye sorulur.
+  Future<void> _deleteLocation(int index) async {
+    final item = widget.savedLocations[index];
+    final onay = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Konum silinsin mi?'),
+        content: Text('"${item.name}" konumu listeden silinir.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Sil', style: TextStyle(color: Colors.redAccent)),
+          ),
+        ],
+      ),
+    );
+    if (onay == true && mounted) widget.onDeleteLocation(index);
   }
 
   Future<void> _openNavigation(LocationItem item) async {
@@ -218,71 +314,28 @@ class _HaritalarSayfaPageState extends State<HaritalarSayfaPage> {
 
   @override
   Widget build(BuildContext context) {
+    final evler = widget.savedLocations.where((k) => k.type == 'Ev');
+    final evIlce = evler.isEmpty ? null : _ilceler[_anahtar(evler.first)];
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(14),
        color: ThemeColors.background(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-           LayoutBuilder(
-             builder: (context, constraints) {
-               final isMobile = constraints.maxWidth < 500;
-               if (isMobile) {
-                 return Column(
-                   crossAxisAlignment: CrossAxisAlignment.start,
-                   children: [
-                     Text(
-                      'Konum ve Haritalar',
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                        color: ThemeColors.textPrimary(context),
-                      ),
-                     ),
-                     const SizedBox(height: 10),
-                     SizedBox(
-                       width: double.infinity,
-                       child: ElevatedButton.icon(
-                         onPressed: _addLocation,
-                         icon: Icon(Icons.add_location_alt),
-                         label: Text('Konum Ekle'),
-                         style: ElevatedButton.styleFrom(
-                           backgroundColor: Colors.teal,
-                           foregroundColor: Colors.white,
-                         ),
-                       ),
-                     ),
-                   ],
-                 );
-               }
-               return Row(
-                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                 children: [
-                    Flexible(
-                     child: Text(
-                      'Konum ve Haritalar',
-                      style: TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.bold,
-                        color: ThemeColors.textPrimary(context),
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                     ),
-                    ),
-                   ElevatedButton.icon(
-                     onPressed: _addLocation,
-                     icon: Icon(Icons.add_location_alt),
-                     label: Text('Konum Ekle'),
-                     style: ElevatedButton.styleFrom(
-                       backgroundColor: Colors.teal,
-                       foregroundColor: Colors.white,
-                     ),
-                   ),
-                 ],
-               );
-             },
-           ),
-          const SizedBox(height: 20),
+          // Sayfa adı üst çubukta yazıyor; burada yalnızca ekleme düğmesi var.
+          SizedBox(
+            width: MediaQuery.sizeOf(context).width < 500 ? double.infinity : null,
+            child: ElevatedButton.icon(
+              onPressed: _addLocation,
+              icon: const Icon(Icons.add_location_alt),
+              label: const Text('Konum Ekle'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.teal,
+                foregroundColor: Colors.white,
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
           Expanded(
             child: widget.savedLocations.isEmpty
                 ? Center(
@@ -331,12 +384,23 @@ class _HaritalarSayfaPageState extends State<HaritalarSayfaPage> {
                              style: TextStyle(color: ThemeColors.textPrimary(context), fontWeight: FontWeight.bold),
                            ),
                            subtitle: Text(
-                             'Lat: ${item.latitude}, Lng: ${item.longitude}',
-                             style: TextStyle(color: ThemeColors.textTertiary(context), fontSize: 12),
+                             konumAciklamasi(item, widget.savedLocations, _ilceler[_anahtar(item)], evIlce: evIlce),
+                             style: TextStyle(color: ThemeColors.textSecondary(context), fontSize: 14),
                            ),
-                           trailing: IconButton(
-                             icon: Icon(Icons.delete, color: Colors.redAccent),
-                             onPressed: () => _deleteLocation(index),
+                           trailing: Row(
+                             mainAxisSize: MainAxisSize.min,
+                             children: [
+                               IconButton(
+                                 tooltip: 'Konumu paylaş',
+                                 icon: const Icon(Icons.share, color: Colors.tealAccent),
+                                 onPressed: () => _paylas(item),
+                               ),
+                               IconButton(
+                                 tooltip: 'Sil',
+                                 icon: const Icon(Icons.delete, color: Colors.redAccent),
+                                 onPressed: () => _deleteLocation(index),
+                               ),
+                             ],
                            ),
                          ),
                       );

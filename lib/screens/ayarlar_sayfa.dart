@@ -319,6 +319,43 @@ class _AyarlarSayfaPageState extends State<AyarlarSayfaPage> {
               ),
             ),
           ),
+          const SizedBox(height: 8),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(Icons.format_size, color: Colors.blue),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Text('Yazı boyutu',
+                            style: TextStyle(color: Theme.of(context).textTheme.bodyLarge?.color, fontSize: 16)),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  SegmentedButton<double>(
+                    showSelectedIcon: false,
+                    segments: [
+                      for (final (olcek, ad) in AppSettings.yaziOlcekleri)
+                        ButtonSegment(value: olcek, label: Text(ad)),
+                    ],
+                    selected: {_settings.yaziOlcegi},
+                    onSelectionChanged: (secim) {
+                      setState(() => _settings = _settings.copyWith(yaziOlcegi: secim.first));
+                      _saveSettings();
+                    },
+                  ),
+                  const SizedBox(height: 6),
+                  Text('Tüm sayfalardaki yazıları büyütür. Güneş altında okumak için "Büyük" önerilir.',
+                      style: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color, fontSize: 13)),
+                ],
+              ),
+            ),
+          ),
           const SizedBox(height: 30),
 
           // Hava Durumu Ayarları

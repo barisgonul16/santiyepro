@@ -26,14 +26,15 @@ class ThemeColors {
     return isDark(context) ? Colors.white : const Color(0xFF1A1A1A);
   }
 
-  /// İkincil metin rengi
+  /// İkincil metin rengi. Şantiyede güneş altında da okunsun diye yüksek
+  /// kontrastlı (koyu temada %85 beyaz).
   static Color textSecondary(BuildContext context) {
-    return isDark(context) ? Colors.white70 : const Color(0xFF4A4A4A);
+    return isDark(context) ? const Color(0xFFD9D9D9) : const Color(0xFF333333);
   }
 
-  /// Üçüncül metin rengi (soluk)
+  /// Üçüncül metin rengi (soluk; yine de okunur: koyu temada %72 beyaz)
   static Color textTertiary(BuildContext context) {
-    return isDark(context) ? Colors.white54 : const Color(0xFF6A6A6A);
+    return isDark(context) ? const Color(0xFFB8B8B8) : const Color(0xFF555555);
   }
 
   /// Kenarlık rengi
@@ -48,7 +49,7 @@ class ThemeColors {
 
   /// İkon rengi
   static Color icon(BuildContext context) {
-    return isDark(context) ? Colors.white70 : Colors.black54;
+    return isDark(context) ? const Color(0xFFD9D9D9) : const Color(0xFF444444);
   }
 
   /// Gölge opaklığı
