@@ -1,4 +1,4 @@
 {
-  "version": "2.9.7+27",
-  "notes": "v2.9.7 Güncellemesi:\n- Ana sayfa: Gir düğmesi kalktı, yerine son kayıt tarihi (bugün, dün, 17 Ara) ve o günkü ekip yazar.\n- Bugünkü kaydı eksik şantiyeye dokununca bugünün formu doğrudan açılır."
+  "version": "2.9.8+28",
+  "notes": "v2.9.8 Güncellemesi:\n- Fotoğraflar indirilebilir: tam ekran fotoğrafta ve fatura/fiş fotoğrafında İndir düğmesi.\n- Telefonda galerideki ŞantiyePro albümüne, bilgisayarda seçtiğin klasöre kaydeder."
 }
