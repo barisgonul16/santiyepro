@@ -1,4 +1,4 @@
 {
-  "version": "2.9.6+26",
-  "notes": "v2.9.6 Güncellemesi:\n- Ana sayfa: Bugünün kayıtları kartı. Hangi şantiye girildi, hangisi eksik görünür; Gir düğmesi formu doğrudan açar.\n- Tek \"Sesle kayıt gir\" düğmesi: Bir kerede anlat ya da Soru-cevap (eller serbest).\n- Ayarlar > Görünüm: yazı boyutu (Normal, Büyük, Çok büyük). Gri ve küçük yazılar daha okunaklı.\n- Haritalar: ilçe adı ve evden uzaklık; konum silmeden önce onay sorulur."
+  "version": "2.9.7+27",
+  "notes": "v2.9.7 Güncellemesi:\n- Ana sayfa: Gir düğmesi kalktı, yerine son kayıt tarihi (bugün, dün, 17 Ara) ve o günkü ekip yazar.\n- Bugünkü kaydı eksik şantiyeye dokununca bugünün formu doğrudan açılır."
 }
