@@ -16,6 +16,7 @@ import 'package:intl/intl.dart';
 import '../theme/theme_colors.dart';
 import '../widgets/aylik_ozet_karti.dart';
 import '../widgets/bugunun_kayitlari.dart';
+import '../widgets/ust_ada.dart';
 
 class AnaSayfaPage extends StatefulWidget {
   final List<Hatirlatici> hatirlaticilar;
@@ -299,7 +300,8 @@ class _AnaSayfaPageState extends State<AnaSayfaPage> with WidgetsBindingObserver
         if (mounted) _gorusmeAc(aktifProjeler);
       });
     }
-    return LayoutBuilder(
+    final telefon = UstAda.kullanilir(context);
+    final sayfa = LayoutBuilder(
       builder: (context, constraints) {
         final isMobile = constraints.maxWidth < 800;
 
@@ -309,21 +311,25 @@ class _AnaSayfaPageState extends State<AnaSayfaPage> with WidgetsBindingObserver
           backgroundColor: ThemeColors.cardBackground(context),
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.all(isMobile ? 14 : 30),
+            // Alttaki pay, arkasından kaydığı yüzen menünün yüksekliğidir.
+            padding: EdgeInsets.fromLTRB(isMobile ? 16 : 30, telefon ? 8 : (isMobile ? 16 : 30), isMobile ? 16 : 30, isMobile ? 16 : 30) +
+                EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
           child: Center(
           child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 900),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Başlık: tarih ve bulut durumu
+              // Başlık: tarih ve bulut durumu (telefonda üst adada)
+              if (!telefon) ...[
               Row(
                 children: [
                   Expanded(
                     child: Text(
                       _baslikTarihi(DateTime.now()),
                       style: TextStyle(
-                        fontSize: isMobile ? 20 : 24,
+                        fontSize: isMobile ? 22 : 26,
+                        letterSpacing: -0.2,
                         fontWeight: FontWeight.bold,
                         color: ThemeColors.textPrimary(context),
                       ),
@@ -338,6 +344,7 @@ class _AnaSayfaPageState extends State<AnaSayfaPage> with WidgetsBindingObserver
                 ],
               ),
               const SizedBox(height: 14),
+              ],
 
               // Claude'un önerdiği, onay bekleyen kayıtlar
               if (_claudeOnerileri.isNotEmpty) ...[
@@ -359,6 +366,7 @@ class _AnaSayfaPageState extends State<AnaSayfaPage> with WidgetsBindingObserver
                 alignment: Alignment.centerRight,
                 child: TextButton(
                   onPressed: () => widget.onPageChange(1),
+                  style: TextButton.styleFrom(foregroundColor: ThemeColors.vurgu(context)),
                   child: Text('Tüm projeler (${widget.projeler.length})'),
                 ),
               ),
@@ -372,12 +380,13 @@ class _AnaSayfaPageState extends State<AnaSayfaPage> with WidgetsBindingObserver
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.orange,
                     foregroundColor: Colors.black,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                   ),
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 26),
 
               // Tüm şantiyelerin aylık özeti
               if (widget.projeler.isNotEmpty) ...[
@@ -386,7 +395,7 @@ class _AnaSayfaPageState extends State<AnaSayfaPage> with WidgetsBindingObserver
                   projeler: widget.projeler,
                   projeGunlukKayitlari: widget.projeGunlukKayitlari,
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 26),
               ],
 
               // Sıradaki Hatırlatıcı Kartı (Varsa)
@@ -399,14 +408,7 @@ class _AnaSayfaPageState extends State<AnaSayfaPage> with WidgetsBindingObserver
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
-                    borderRadius: BorderRadius.circular(15),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.orange.withValues(alpha: 0.3),
-                        blurRadius: 10,
-                        offset: const Offset(0, 5),
-                      ),
-                    ],
+                    borderRadius: BorderRadius.circular(18),
                   ),
                   child: Row(
                     children: [
@@ -471,8 +473,9 @@ class _AnaSayfaPageState extends State<AnaSayfaPage> with WidgetsBindingObserver
                     icon: Icon(Icons.add, size: 18),
                     label: const Text('Ekle'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.orange,
-                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      backgroundColor: Colors.orange.withValues(alpha: 0.18),
+                      foregroundColor: ThemeColors.vurgu(context),
                     ),
                   ),
                 ],
@@ -484,11 +487,7 @@ class _AnaSayfaPageState extends State<AnaSayfaPage> with WidgetsBindingObserver
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: ThemeColors.cardBackground(context),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: ThemeColors.border(context)),
-                  ),
+                  decoration: ThemeColors.anaKart(context),
                     child: Text(
                       'Yaklaşan hatırlatıcı yok',
                       textAlign: TextAlign.center,
@@ -499,6 +498,7 @@ class _AnaSayfaPageState extends State<AnaSayfaPage> with WidgetsBindingObserver
                 ListView.builder(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
+                  padding: EdgeInsets.zero, // yüzen menünün payı listeye eklenmesin
                   itemCount: aktifHatirlaticilar.length,
                   itemBuilder: (context, index) {
                     final hatirlatici = aktifHatirlaticilar[index];
@@ -622,6 +622,25 @@ class _AnaSayfaPageState extends State<AnaSayfaPage> with WidgetsBindingObserver
         );
       },
     );
+    if (!telefon) return sayfa;
+    return ValueListenableBuilder<DateTime?>(
+      valueListenable: StorageService.sonEsitleme,
+      builder: (context, son, sayfa) {
+        final (ikon, renk, metin, ipucu) = _bulutDurumu(son);
+        return UstAda(
+          baslik: 'Ana Sayfa',
+          // Eşitlemede sorun varsa tarihin yerine o yazar.
+          altBaslik: _yenileniyor ? 'Eşitleniyor' : (metin.isEmpty ? _baslikTarihi(DateTime.now()) : metin),
+          altRenk: metin.isEmpty || _yenileniyor ? null : renk,
+          eylemler: [
+            UstAdaDugme(ipucu: 'Kayıtlarda ara', simge: Icons.search, onTap: _aramayiAc),
+            UstAdaDugme(
+                ipucu: ipucu, simge: ikon, renk: renk, bekliyor: _yenileniyor, onTap: _yenileniyor ? null : _yenile),
+          ],
+        ).ile(context, sayfa!);
+      },
+      child: sayfa,
+    );
   }
 
   // --- Bulut göstergesi ve kayıt girişleri ---
@@ -639,34 +658,29 @@ class _AnaSayfaPageState extends State<AnaSayfaPage> with WidgetsBindingObserver
     }
   }
 
+  /// Bulut durumunun simgesi, rengi, yazısı (yolundaysa boş) ve ipucu.
+  (IconData, Color, String, String) _bulutDurumu(DateTime? son) {
+    final ipucu = son == null
+        ? 'Bulutla eşitlemek için dokun.'
+        : 'Bulutla son eşitleme ${DateFormat('HH:mm').format(son)}. Dokunarak yenile.';
+    if (StorageService.bulutKapali) {
+      return (Icons.cloud_off, ThemeColors.textTertiary(context), 'Bulut kapalı', ipucu);
+    }
+    if (son == null) return (Icons.cloud_off, ThemeColors.uyari(context), 'Eşitlenmedi', ipucu);
+    if (StorageService.sonEsitlemeEksik || StorageService.degradedCollections.isNotEmpty) {
+      return (Icons.cloud_sync, ThemeColors.uyari(context), 'Eksik ${DateFormat('HH:mm').format(son)}', ipucu);
+    }
+    // Her şey yolunda: simge yeter, saati ipucunda.
+    return (Icons.cloud_done, ThemeColors.iyi(context), '', ipucu);
+  }
+
   Widget _buildBulutGostergesi() {
     return ValueListenableBuilder<DateTime?>(
       valueListenable: StorageService.sonEsitleme,
       builder: (context, son, _) {
-        IconData ikon;
-        Color renk;
-        String metin;
-        if (StorageService.bulutKapali) {
-          ikon = Icons.cloud_off;
-          renk = ThemeColors.textTertiary(context);
-          metin = 'Bulut kapalı';
-        } else if (son == null) {
-          ikon = Icons.cloud_off;
-          renk = ThemeColors.uyari(context);
-          metin = 'Eşitlenmedi';
-        } else if (StorageService.sonEsitlemeEksik || StorageService.degradedCollections.isNotEmpty) {
-          ikon = Icons.cloud_sync;
-          renk = ThemeColors.uyari(context);
-          metin = 'Eksik ${DateFormat('HH:mm').format(son)}';
-        } else {
-          ikon = Icons.cloud_done;
-          renk = ThemeColors.iyi(context);
-          metin = ''; // her şey yolunda: simge yeter, saati ipucunda
-        }
+        final (ikon, renk, metin, ipucu) = _bulutDurumu(son);
         return Tooltip(
-          message: son == null
-              ? 'Bulutla eşitlemek için dokun.'
-              : 'Bulutla son eşitleme ${DateFormat('HH:mm').format(son)}. Dokunarak yenile.',
+          message: ipucu,
           child: InkWell(
             borderRadius: BorderRadius.circular(20),
             onTap: _yenileniyor ? null : _yenile,
@@ -817,11 +831,7 @@ class _AnaSayfaPageState extends State<AnaSayfaPage> with WidgetsBindingObserver
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: ThemeColors.cardBackground(context),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: ThemeColors.border(context)),
-      ),
+      decoration: ThemeColors.anaKart(context),
       child: Text(metin, textAlign: TextAlign.center, style: TextStyle(color: ThemeColors.textTertiary(context), fontSize: 15)),
     );
   }
@@ -831,11 +841,7 @@ class _AnaSayfaPageState extends State<AnaSayfaPage> with WidgetsBindingObserver
     return Container(
       margin: const EdgeInsets.only(bottom: 15),
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: ThemeColors.cardBackground(context),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: ThemeColors.border(context)),
-      ),
+      decoration: ThemeColors.anaKart(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

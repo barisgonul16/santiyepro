@@ -6,6 +6,7 @@ import 'package:excel/excel.dart' as xls;
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:intl/intl.dart';
+import '../widgets/ust_ada.dart';
 
 class YemekSayfaPage extends StatefulWidget {
   final List<Proje> projeler;
@@ -245,6 +246,7 @@ class _YemekSayfaPageState extends State<YemekSayfaPage> {
   @override
   Widget build(BuildContext context) {
     final liste = _getYemekListesi();
+    if (UstAda.kullanilir(context)) return _buildTelefon(liste);
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -484,6 +486,318 @@ class _YemekSayfaPageState extends State<YemekSayfaPage> {
     );
   }
 
+  // ── TELEFON GÖRÜNÜMÜ: ekranın çoğu listeye kalsın diye her şey tek satır ──
+
+  /// Öğün dökümü açık olan satır (proje + tarih); dokununca açılıp kapanır.
+  String? _acikSatir;
+
+  void _aySec({int? ay, int? yil}) {
+    setState(() {
+      _selectedMonth = ay ?? _selectedMonth;
+      _selectedYear = yil ?? _selectedYear;
+      _useMonthlyFilter = true;
+      _filterStartDate = null;
+      _filterEndDate = null;
+    });
+  }
+
+  Widget _buildTelefon(List<Map<String, dynamic>> liste) {
+    return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      body: Column(
+        children: [
+          _buildTelefonFiltre(),
+          if (_ekOgunGorunur()) _buildTelefonOgun(),
+          _telefonSatiri(
+            zemin: Colors.orange.withValues(alpha: 0.22),
+            yukseklik: 32,
+            hucreler: [
+              _telefonBaslik('Tarih', 'tarih'),
+              _telefonBaslik('Şantiye', 'projeAdi'),
+              _telefonBaslik('Kalıp', ''),
+              _telefonBaslik('Demir', ''),
+              _telefonBaslik('Diğer', ''),
+              _telefonBaslik('Top.', 'toplamYemek'),
+            ],
+          ),
+          Expanded(
+            child: liste.isEmpty
+                ? Center(
+                    child: Text('Kayıt bulunamadı.', style: TextStyle(color: ThemeColors.textSecondary(context))),
+                  )
+                : ListView.separated(
+                    padding: EdgeInsets.zero,
+                    itemCount: liste.length,
+                    separatorBuilder: (context, index) => Divider(height: 1, color: ThemeColors.border(context)),
+                    itemBuilder: (context, index) => _buildTelefonKayit(liste[index]),
+                  ),
+          ),
+          if (liste.isNotEmpty) _buildTelefonToplam(liste),
+        ],
+      ),
+    );
+  }
+
+  /// Ay, yıl, şantiye ve ⋮ (tarih aralığı, filtre temizleme, Excel).
+  Widget _buildTelefonFiltre() {
+    final yazi = TextStyle(color: ThemeColors.textPrimary(context), fontSize: 14, fontWeight: FontWeight.w600);
+    final kisa = DateFormat('dd.MM.yy');
+    final aralik = _filterStartDate != null && _filterEndDate != null
+        ? '${kisa.format(_filterStartDate!)} – ${kisa.format(_filterEndDate!)}'
+        : 'Tüm dönem';
+    final yillar = [for (int y = DateTime.now().year - 5; y < DateTime.now().year + 5; y++) y];
+    Widget sigdir(String metin, TextStyle stil) => Align(
+          alignment: Alignment.centerLeft,
+          child: FittedBox(fit: BoxFit.scaleDown, child: Text(metin, maxLines: 1, style: stil)),
+        );
+    return SizedBox(
+      height: 46,
+      child: Padding(
+        padding: const EdgeInsets.only(left: 16),
+        child: Row(
+          children: [
+            // Ay seçili değilken (tarih aralığı, tüm dönem) dönem burada yazar.
+            Expanded(
+              flex: _useMonthlyFilter ? 4 : 9,
+              child: DropdownButton<int>(
+                value: _useMonthlyFilter ? _selectedMonth : null,
+                hint: sigdir(aralik, yazi.copyWith(color: ThemeColors.vurgu(context))),
+                isExpanded: true,
+                isDense: true,
+                iconSize: 20,
+                menuWidth: 150,
+                dropdownColor: ThemeColors.cardBackground(context),
+                style: yazi,
+                underline: const SizedBox(),
+                onChanged: (ay) => _aySec(ay: ay),
+                // Seçiliyken kısa ad ("Ara"), listede tam ad.
+                selectedItemBuilder: (context) => [for (final ay in _aylar) sigdir(ay.substring(0, 3), yazi)],
+                items: [for (int i = 0; i < 12; i++) DropdownMenuItem(value: i + 1, child: Text(_aylar[i]))],
+              ),
+            ),
+            if (_useMonthlyFilter) ...[
+              const SizedBox(width: 8),
+              Expanded(
+                flex: 4,
+                child: DropdownButton<int>(
+                  value: _selectedYear,
+                  isExpanded: true,
+                  isDense: true,
+                  iconSize: 20,
+                  menuWidth: 130,
+                  dropdownColor: ThemeColors.cardBackground(context),
+                  style: yazi,
+                  underline: const SizedBox(),
+                  onChanged: (yil) => _aySec(yil: yil),
+                  selectedItemBuilder: (context) => [for (final y in yillar) sigdir('$y', yazi)],
+                  items: [for (final y in yillar) DropdownMenuItem(value: y, child: Text('$y'))],
+                ),
+              ),
+            ],
+            const SizedBox(width: 12),
+            Expanded(
+              flex: 9,
+              child: DropdownButton<String?>(
+                value: _secilenProjeId,
+                isExpanded: true,
+                isDense: true,
+                iconSize: 20,
+                menuWidth: 240,
+                dropdownColor: ThemeColors.cardBackground(context),
+                style: yazi,
+                underline: const SizedBox(),
+                onChanged: (id) => setState(() => _secilenProjeId = id),
+                items: [
+                  const DropdownMenuItem<String?>(
+                      value: null, child: Text('Tüm Şantiyeler', maxLines: 1, overflow: TextOverflow.ellipsis)),
+                  for (final p in widget.projeler)
+                    DropdownMenuItem<String?>(
+                        value: p.id, child: Text(p.ad, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                ],
+              ),
+            ),
+            PopupMenuButton<VoidCallback>(
+              tooltip: 'Diğer işlemler',
+              icon: Icon(Icons.more_vert, color: ThemeColors.icon(context)),
+              color: ThemeColors.cardBackground(context),
+              onSelected: (islem) => islem(),
+              itemBuilder: (context) => [
+                _telefonIslem(Icons.date_range, 'Tarih aralığı seç', _tarihFiltresiSec),
+                if (_filterStartDate != null || _useMonthlyFilter || _secilenProjeId != null)
+                  _telefonIslem(Icons.filter_alt_off, 'Filtreleri kaldır', _filtreSifirla),
+                _telefonIslem(Icons.download, "Excel'e aktar", _excelAktar),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  PopupMenuItem<VoidCallback> _telefonIslem(IconData simge, String ad, VoidCallback islem) {
+    return PopupMenuItem(
+      value: islem,
+      child: Row(
+        children: [
+          Icon(simge, size: 22, color: ThemeColors.icon(context)),
+          const SizedBox(width: 12),
+          Flexible(child: Text(ad, style: TextStyle(color: ThemeColors.textPrimary(context)))),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTelefonOgun() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+      child: Row(
+        children: [
+          for (final (kod, ad) in _ogunSecenekleri)
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: Material(
+                  color: _ogun == kod ? Colors.orange : ThemeColors.cardBackground(context),
+                  borderRadius: BorderRadius.circular(11),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(11),
+                    onTap: () => setState(() => _ogun = kod),
+                    child: SizedBox(
+                      height: 36,
+                      child: Center(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(ad,
+                              style: TextStyle(
+                                  color: _ogun == kod ? Colors.black : ThemeColors.textSecondary(context),
+                                  fontSize: 14,
+                                  fontWeight: _ogun == kod ? FontWeight.bold : FontWeight.w500)),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Tarih, şantiye ve dört sayı; başlık, kayıt ve toplam aynı hizada durur.
+  Widget _telefonSatiri({required List<Widget> hucreler, required double yukseklik, Color? zemin, Widget? alt}) {
+    const paylar = [6, 11, 4, 4, 4, 4];
+    return Container(
+      color: zemin,
+      constraints: BoxConstraints(minHeight: yukseklik),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              for (int i = 0; i < hucreler.length; i++)
+                Expanded(
+                  flex: paylar[i],
+                  child: i == 1
+                      ? Padding(padding: const EdgeInsets.only(right: 6), child: hucreler[i])
+                      : FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: i == 0 ? Alignment.centerLeft : Alignment.centerRight,
+                          child: hucreler[i]),
+                ),
+            ],
+          ),
+          ?alt,
+        ],
+      ),
+    );
+  }
+
+  Widget _telefonBaslik(String ad, String sutun) {
+    return InkWell(
+      onTap: sutun.isEmpty ? null : () => _sirala(sutun),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text(ad,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: ThemeColors.textPrimary(context), fontWeight: FontWeight.bold, fontSize: 12.5)),
+          ),
+          if (sutun.isNotEmpty && _sortColumn == sutun)
+            Icon(_sortAscending ? Icons.arrow_drop_up : Icons.arrow_drop_down,
+                color: ThemeColors.vurgu(context), size: 16),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTelefonKayit(Map<String, dynamic> item) {
+    final tarih = item['tarih'] as DateTime;
+    final anahtar = '${item['projeId']}_${tarih.toIso8601String()}';
+    final dokum = _ogunDokumu(item);
+    final acik = _acikSatir == anahtar && dokum.isNotEmpty;
+    Widget sayi(int n) => Text('$n',
+        style: TextStyle(
+            // Sıfırlar silik: göz dolu sayılara gitsin.
+            color: n == 0 ? ThemeColors.textTertiary(context).withValues(alpha: 0.5) : ThemeColors.textPrimary(context),
+            fontSize: 14.5));
+    return InkWell(
+      onTap: dokum.isEmpty ? null : () => setState(() => _acikSatir = acik ? null : anahtar),
+      child: _telefonSatiri(
+        yukseklik: 38,
+        hucreler: [
+          // Ay yukarıda seçili; yıl yalnızca birden çok ay listelenirken yazar.
+          Text(DateFormat(_useMonthlyFilter ? 'dd.MM' : 'dd.MM.yy').format(tarih),
+              style: TextStyle(color: ThemeColors.textSecondary(context), fontSize: 14)),
+          Text(item['projeAdi'] as String,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: ThemeColors.textPrimary(context), fontSize: 14.5, fontWeight: FontWeight.w600)),
+          sayi(item['kalipci'] as int),
+          sayi(item['demirci'] as int),
+          sayi(item['diger'] as int),
+          Text('${item['toplamYemek']}',
+              style: TextStyle(color: ThemeColors.vurgu(context), fontWeight: FontWeight.bold, fontSize: 15.5)),
+        ],
+        alt: acik
+            ? Padding(
+                padding: const EdgeInsets.only(top: 2, bottom: 3),
+                child: Text(dokum, style: TextStyle(color: ThemeColors.textSecondary(context), fontSize: 13)),
+              )
+            : null,
+      ),
+    );
+  }
+
+  Widget _buildTelefonToplam(List<Map<String, dynamic>> liste) {
+    int topla(String alan) => liste.fold(0, (t, item) => t + (item[alan] as int));
+    final sayi = TextStyle(color: ThemeColors.textPrimary(context), fontWeight: FontWeight.bold, fontSize: 14.5);
+    return DecoratedBox(
+      decoration: const BoxDecoration(border: Border(top: BorderSide(color: Colors.orange, width: 1.5))),
+      child: _telefonSatiri(
+        zemin: Colors.orange.withValues(alpha: 0.18),
+        yukseklik: 42,
+        hucreler: [
+          Text('Toplam', style: TextStyle(color: ThemeColors.vurgu(context), fontWeight: FontWeight.bold, fontSize: 14.5)),
+          Text('${liste.length} kayıt',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: ThemeColors.textSecondary(context), fontSize: 13)),
+          Text('${topla('kalipci')}', style: sayi),
+          Text('${topla('demirci')}', style: sayi),
+          Text('${topla('diger')}', style: sayi),
+          Text('${topla('toplamYemek')}',
+              style: TextStyle(color: ThemeColors.vurgu(context), fontWeight: FontWeight.bold, fontSize: 17)),
+        ],
+      ),
+    );
+  }
+
   /// Kahvaltı ya da akşam yemeği kullanılıyorsa (projede açık ya da girilmiş
   /// kayıt var) öğün seçici gösterilir; aksi halde sayfa eskisi gibi kalır.
   bool _ekOgunGorunur() {
@@ -492,13 +806,14 @@ class _YemekSayfaPageState extends State<YemekSayfaPage> {
         .any((liste) => liste.any((k) => k.kahvaltiYemegi > 0 || k.aksamYemegi > 0));
   }
 
+  static const _ogunSecenekleri = [
+    ('tumu', 'Tümü'),
+    ('kahvalti', 'Kahvaltı'),
+    ('ogle', 'Öğle'),
+    ('aksam', 'Akşam'),
+  ];
+
   Widget _buildOgunSecici() {
-    const secenekler = [
-      ('tumu', 'Tümü'),
-      ('kahvalti', 'Kahvaltı'),
-      ('ogle', 'Öğle'),
-      ('aksam', 'Akşam'),
-    ];
     return Row(
       children: [
         const Icon(Icons.restaurant, color: Colors.orange, size: 20),
@@ -507,7 +822,7 @@ class _YemekSayfaPageState extends State<YemekSayfaPage> {
           child: Wrap(
             spacing: 8,
             children: [
-              for (final (kod, ad) in secenekler)
+              for (final (kod, ad) in _ogunSecenekleri)
                 ChoiceChip(
                   label: Text(ad),
                   selected: _ogun == kod,

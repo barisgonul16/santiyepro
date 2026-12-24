@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/gorev.dart';
 import '../models/hatirlatici.dart';
 import '../theme/theme_colors.dart';
+import '../widgets/ust_ada.dart';
 
 class GorevlerSayfaPage extends StatefulWidget {
   final List<Gorev> gorevler;
@@ -59,6 +60,7 @@ class _GorevlerSayfaPageState extends State<GorevlerSayfaPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (!UstAda.kullanilir(context)) ...[
               Text(
                 'Görevler',
                 style: TextStyle(
@@ -68,6 +70,7 @@ class _GorevlerSayfaPageState extends State<GorevlerSayfaPage> {
                 ),
               ),
               const SizedBox(height: 15),
+              ],
               _buildCompactTakvim(),
               const SizedBox(height: 15),
               _buildGorevListesiMobile(),
@@ -132,7 +135,7 @@ class _GorevlerSayfaPageState extends State<GorevlerSayfaPage> {
     final ay = secilenAy.month;
     final ilkGun = DateTime(yil, ay, 1);
     final sonGun = DateTime(yil, ay + 1, 0);
-    final baslangicGunu = ilkGun.weekday % 7;
+    final baslangicGunu = ilkGun.weekday - 1; // hafta Pazartesi başlar
 
     final aylar = [
       'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
@@ -533,7 +536,7 @@ class _GorevlerSayfaPageState extends State<GorevlerSayfaPage> {
     final ay = secilenAy.month;
     final ilkGun = DateTime(yil, ay, 1);
     final sonGun = DateTime(yil, ay + 1, 0);
-    final baslangicGunu = ilkGun.weekday % 7;
+    final baslangicGunu = ilkGun.weekday - 1; // hafta Pazartesi başlar
 
     final aylar = [
       'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',

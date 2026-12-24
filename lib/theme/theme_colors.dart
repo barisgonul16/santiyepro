@@ -16,6 +16,21 @@ class ThemeColors {
     return isDark(context) ? const Color(0xFF2d2d2d) : Colors.white;
   }
 
+  /// Ana sayfa kartlarının kutusu: zeminden az açık, ince kenarlıklı.
+  static BoxDecoration anaKart(BuildContext context) {
+    return BoxDecoration(
+      color: isDark(context) ? const Color(0xFF1C1C1C) : Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: isDark(context) ? const Color(0xFF333333) : const Color(0xFFE2E4E7)),
+    );
+  }
+
+  /// Vurgu (turuncu) yazı ve simge rengi. Açık temada beyaz üstünde okunsun
+  /// diye koyu turuncu.
+  static Color vurgu(BuildContext context) {
+    return isDark(context) ? Colors.orange : const Color(0xFFB84A00);
+  }
+
   /// AppBar / Header arka plan
   static Color headerBackground(BuildContext context) {
     return isDark(context) ? const Color(0xFF0d0d0d) : Colors.white;

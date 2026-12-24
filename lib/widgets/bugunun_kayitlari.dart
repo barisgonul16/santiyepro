@@ -100,14 +100,11 @@ class BugununKayitlari extends StatelessWidget {
 
     return Container(
       clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: ThemeColors.cardBackground(context),
-        borderRadius: BorderRadius.circular(14),
-      ),
+      decoration: ThemeColors.anaKart(context),
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
             child: Column(
               children: [
                 Row(
@@ -115,7 +112,7 @@ class BugununKayitlari extends StatelessWidget {
                     Expanded(
                       child: Text('Bugünün kayıtları',
                           style: TextStyle(
-                              color: ThemeColors.textPrimary(context), fontSize: 17, fontWeight: FontWeight.bold)),
+                              color: ThemeColors.textPrimary(context), fontSize: 18, letterSpacing: 0, fontWeight: FontWeight.bold)),
                     ),
                     const SizedBox(width: 8),
                     if (beklenen > 0)
@@ -126,12 +123,13 @@ class BugununKayitlari extends StatelessWidget {
                               fontWeight: FontWeight.bold)),
                   ],
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(4),
                   child: LinearProgressIndicator(
                     value: beklenen == 0 ? 0 : girilen / beklenen,
-                    minHeight: 6,
+                    minHeight: 8,
+                    borderRadius: BorderRadius.circular(4),
                     color: ThemeColors.iyi(context),
                     backgroundColor: ThemeColors.border(context),
                   ),
@@ -139,8 +137,10 @@ class BugununKayitlari extends StatelessWidget {
               ],
             ),
           ),
-          for (final d in liste) _satir(context, d),
-          const SizedBox(height: 4),
+          for (final d in liste) ...[
+            Divider(height: 1, thickness: 1, color: ThemeColors.divider(context)),
+            _satir(context, d),
+          ],
         ],
       ),
     );
@@ -154,12 +154,17 @@ class BugununKayitlari extends StatelessWidget {
     return InkWell(
       onTap: () => d.girildi || d.durgun ? onAc(d.proje) : onGir(d.proje),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        padding: const EdgeInsets.fromLTRB(16, 12, 10, 12),
         child: Row(
           children: [
-            Icon(d.girildi ? Icons.check_circle : Icons.radio_button_unchecked,
-                color: renk, size: 26, semanticLabel: d.girildi ? 'girildi' : 'eksik'),
-            const SizedBox(width: 12),
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(color: renk.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(12)),
+              child: Icon(d.girildi ? Icons.check_rounded : (d.durgun ? Icons.pause_rounded : Icons.schedule_rounded),
+                  color: renk, size: 23, semanticLabel: d.girildi ? 'girildi' : 'eksik'),
+            ),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -169,7 +174,8 @@ class BugununKayitlari extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                           color: d.durgun ? ThemeColors.textSecondary(context) : ThemeColors.textPrimary(context),
-                          fontSize: 16,
+                          fontSize: 16.5,
+                          letterSpacing: 0,
                           fontWeight: FontWeight.w600)),
                   if (altYazi.isNotEmpty)
                     Text(altYazi,
