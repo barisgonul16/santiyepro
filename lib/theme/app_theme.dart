@@ -14,6 +14,7 @@ class AppTheme {
     appBarTheme: const AppBarTheme(
       backgroundColor: Color(0xFF0d0d0d),
       elevation: 0,
+      scrolledUnderElevation: 0, // sayfa kayınca maviye dönmesin
       iconTheme: IconThemeData(color: Colors.white),
       titleTextStyle: TextStyle(
         color: Colors.white,

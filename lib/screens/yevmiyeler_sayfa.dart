@@ -6,6 +6,7 @@ import 'package:excel/excel.dart' as xls;
 import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:intl/intl.dart';
+import '../widgets/ust_ada.dart';
 
 class YevmiyelerSayfaPage extends StatefulWidget {
   final List<Proje> projeler;
@@ -504,7 +505,9 @@ class _YevmiyelerSayfaPageState extends State<YevmiyelerSayfaPage> {
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        title: const Text('Yevmiye Takibi'),
+        // Telefonda sayfa adı üst adada; burada yalnızca düğmeler kalır.
+        title: UstAda.kullanilir(context) ? null : const Text('Yevmiye Takibi'),
+        toolbarHeight: UstAda.kullanilir(context) ? 48 : null,
         actions: [
           IconButton(
             icon: const Icon(Icons.group),

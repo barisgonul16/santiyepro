@@ -125,20 +125,18 @@ class _AylikOzetKartiState extends State<AylikOzetKarti> {
             if (dahaFazlaVar)
               TextButton(
                 onPressed: () => setState(() => _tumunuGoster = !_tumunuGoster),
+                style: TextButton.styleFrom(foregroundColor: ThemeColors.vurgu(context)),
                 child: Text(_tumunuGoster ? 'Daha az' : 'Daha fazla'),
               ),
           ],
         ),
         Text('Tüm şantiyelerin toplamı (adam-gün)',
             style: TextStyle(color: ThemeColors.textTertiary(context), fontSize: 12)),
-        const SizedBox(height: 6),
+        const SizedBox(height: 10),
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
-          decoration: BoxDecoration(
-            color: ThemeColors.cardBackground(context),
-            borderRadius: BorderRadius.circular(12),
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          decoration: ThemeColors.anaKart(context),
           child: Column(
             children: [
               for (int i = 0; i < gosterilecek.length; i++) ...[
@@ -165,7 +163,7 @@ class _AylikOzetKartiState extends State<AylikOzetKarti> {
     ];
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 9),
+      padding: const EdgeInsets.symmetric(vertical: 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -175,7 +173,8 @@ class _AylikOzetKartiState extends State<AylikOzetKarti> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(_aylarKisa[ayNo % 12],
-                    style: const TextStyle(color: Colors.lightBlueAccent, fontWeight: FontWeight.bold, fontSize: 15)),
+                    style: TextStyle(
+                        color: ThemeColors.textPrimary(context), fontWeight: FontWeight.bold, fontSize: 16)),
                 Text('${ayNo ~/ 12}', style: ikincil),
               ],
             ),

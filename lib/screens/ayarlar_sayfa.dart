@@ -8,6 +8,7 @@ import '../services/storage_service.dart';
 import '../services/update_service.dart';
 import '../services/ai_kayit_service.dart';
 import 'sesli_gorusme_sayfa.dart';
+import '../widgets/ust_ada.dart';
 
 class AyarlarSayfaPage extends StatefulWidget {
   final AppSettings currentSettings;
@@ -285,7 +286,8 @@ class _AyarlarSayfaPageState extends State<AyarlarSayfaPage> {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          // Başlık
+          // Başlık (telefonda üst adada)
+          if (!UstAda.kullanilir(context)) ...[
           Text(
             'Ayarlar',
             style: TextStyle(
@@ -295,6 +297,7 @@ class _AyarlarSayfaPageState extends State<AyarlarSayfaPage> {
             ),
           ),
           const SizedBox(height: 30),
+          ],
 
           // Tema Ayarları
           _buildSectionTitle('Görünüm'),

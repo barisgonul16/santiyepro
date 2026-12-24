@@ -3,6 +3,7 @@ import '../models/proje.dart';
 import '../models/gunluk_kayit.dart';
 import 'proje_detay_sayfa.dart';
 import '../theme/theme_colors.dart';
+import '../widgets/ust_ada.dart';
 
 class ProjelerSayfaPage extends StatelessWidget {
   final List<Proje> projeler;
@@ -38,7 +39,8 @@ class ProjelerSayfaPage extends StatelessWidget {
     final devamEdenler = projeler.where((p) => p.durum != 'Tamamlandı').toList();
     final tamamlananlar = projeler.where((p) => p.durum == 'Tamamlandı').toList();
 
-    return LayoutBuilder(
+    final telefon = UstAda.kullanilir(context);
+    final sayfa = LayoutBuilder(
       builder: (context, constraints) {
         final isMobile = constraints.maxWidth < 800;
         final sutun = isMobile ? 1 : (constraints.maxWidth < 1300 ? 2 : 3);
@@ -46,7 +48,8 @@ class ProjelerSayfaPage extends StatelessWidget {
         return ListView(
           padding: EdgeInsets.all(isMobile ? 12 : 30),
           children: [
-            // Başlık
+            // Başlık (telefonda üst adada)
+            if (!telefon) ...[
             Row(
               children: [
                 Expanded(
@@ -71,6 +74,7 @@ class ProjelerSayfaPage extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 14),
+            ],
             if (projeler.isEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 60),
@@ -111,6 +115,27 @@ class ProjelerSayfaPage extends StatelessWidget {
         );
       },
     );
+    if (!telefon) return sayfa;
+    return UstAda(
+      baslik: 'Projeler',
+      altBaslik: projeler.isEmpty
+          ? ''
+          : '${devamEdenler.length} devam ediyor${tamamlananlar.isEmpty ? '' : ', ${tamamlananlar.length} tamamlandı'}',
+      eylemler: [
+        FilledButton.icon(
+          onPressed: () => _projeEkleDialog(context),
+          icon: const Icon(Icons.add, size: 20),
+          label: const Text('Yeni', style: TextStyle(fontSize: 15, letterSpacing: 0, fontWeight: FontWeight.bold)),
+          style: FilledButton.styleFrom(
+            backgroundColor: Colors.orange,
+            foregroundColor: Colors.black,
+            padding: const EdgeInsets.fromLTRB(10, 0, 14, 0),
+            minimumSize: const Size(0, UstAdaDugme.boy),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+          ),
+        ),
+      ],
+    ).ile(context, sayfa);
   }
 
   /// Satır kartlarından oluşan ızgara. Uzun basıp sürükleyerek sıralama

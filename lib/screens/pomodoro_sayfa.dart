@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../theme/theme_colors.dart';
+import '../widgets/ust_ada.dart';
 
 class PomodoroSayfaPage extends StatefulWidget {
   const PomodoroSayfaPage({super.key});
@@ -111,7 +112,7 @@ class _PomodoroSayfaPageState extends State<PomodoroSayfaPage> {
                   children: [
                     Flexible(
                       child: Text(
-                        isMobile ? 'Pomodoro' : 'Pomodoro Zamanlayıcı',
+                        UstAda.kullanilir(context) ? '' : 'Pomodoro Zamanlayıcı',
                         style: TextStyle(
                             fontSize: isMobile ? 20 : 28, fontWeight: FontWeight.bold, color: ThemeColors.textPrimary(context)),
                         overflow: TextOverflow.ellipsis,

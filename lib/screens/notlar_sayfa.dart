@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 import '../models/not.dart';
 import '../theme/theme_colors.dart';
+import '../widgets/ust_ada.dart';
 
 class NotlarSayfaPage extends StatefulWidget {
   final List<Not> notlar;
@@ -458,7 +459,11 @@ class _NotlarSayfaPageState extends State<NotlarSayfaPage> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
-                child: Row(
+                // Telefonda sayfa adı üst adada; burada not sayısı yazar.
+                child: UstAda.kullanilir(context)
+                    ? Text('Toplam ${widget.notlar.length} not',
+                        style: TextStyle(color: ThemeColors.textSecondary(context), fontSize: 15))
+                    : Row(
                   children: [
                     Icon(Icons.note, color: Colors.orange, size: 28),
                     const SizedBox(width: 10),
@@ -492,11 +497,13 @@ class _NotlarSayfaPageState extends State<NotlarSayfaPage> {
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          Text(
-            'Toplam ${widget.notlar.length} not',
-            style: TextStyle(color: ThemeColors.textTertiary(context), fontSize: 14),
-          ),
+          if (!UstAda.kullanilir(context)) ...[
+            const SizedBox(height: 10),
+            Text(
+              'Toplam ${widget.notlar.length} not',
+              style: TextStyle(color: ThemeColors.textTertiary(context), fontSize: 14),
+            ),
+          ],
           const SizedBox(height: 20),
           Expanded(
             child: widget.notlar.isEmpty

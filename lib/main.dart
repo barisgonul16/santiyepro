@@ -36,6 +36,7 @@ import 'screens/finans_sayfa.dart';
 import 'screens/malzemeler_sayfa.dart';
 import 'screens/login_sayfa.dart';
 import 'widgets/custom_bottom_nav_bar.dart';
+import 'widgets/ust_ada.dart';
 import 'services/storage_service.dart';
 import 'services/notification_service.dart';
 import 'services/weather_service.dart';
@@ -1332,11 +1333,18 @@ class _MainScreenState extends State<MainScreen> {
                 ),
               ),
             )
-          else
-            const SizedBox(height: 50), // Spacing for drawer
+          else ...[
+            SizedBox(height: MediaQuery.paddingOf(context).top + 6),
+            if (FirebaseAuth.instance.currentUser != null) ...[
+              _buildProfilSatiri(),
+              Divider(color: ThemeColors.border(context), height: 1),
+            ],
+            const SizedBox(height: 8),
+          ],
 
           Expanded(
             child: ListView.builder(
+              padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 8),
               itemCount: _menuSatirlari.length,
               itemBuilder: (context, sira) {
                 final girdi = _menuSatirlari[sira];
@@ -1470,60 +1478,65 @@ class _MainScreenState extends State<MainScreen> {
               },
             ),
           ),
-          // Profil & Çıkış Yap Bölümü
-          if (FirebaseAuth.instance.currentUser != null) ...[
+          // Geniş ekranda profil altta; telefonda yan menünün en üstünde.
+          if (!isDrawer && FirebaseAuth.instance.currentUser != null) ...[
             Divider(color: ThemeColors.border(context), height: 1),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-              child: InkWell(
-                onTap: () {
-                  Navigator.push(context, MaterialPageRoute(builder: (context) => const ProfilSayfa()));
-                },
-                borderRadius: BorderRadius.circular(10),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                  child: Row(
-                    children: [
-                      CircleAvatar(
-                        backgroundColor: Colors.blueAccent.withValues(alpha: 0.2),
-                        child: const Icon(Icons.person, color: Colors.blueAccent, size: 20),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              FirebaseAuth.instance.currentUser?.displayName ?? 'Kullanıcı',
-                              style: TextStyle(
-                                color: ThemeColors.textPrimary(context),
-                                fontSize: 13,
-                                fontWeight: FontWeight.bold,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            Text(
-                              FirebaseAuth.instance.currentUser?.email ?? '',
-                              style: TextStyle(
-                                color: ThemeColors.textTertiary(context),
-                                fontSize: 12,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
-                      ),
-                      // Çıkış, cihazdaki verileri sildiği için yalnızca
-                      // profil sayfasında, gönderilmemiş değişiklik
-                      // kontrolüyle birlikte sunuluyor.
-                      Icon(Icons.chevron_right, color: ThemeColors.textTertiary(context), size: 18),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+            _buildProfilSatiri(),
           ],
         ],
+      ),
+    );
+  }
+
+  /// Profil sayfasını açan satır: ad ve e-posta.
+  Widget _buildProfilSatiri() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      child: InkWell(
+        onTap: () {
+          Navigator.push(context, MaterialPageRoute(builder: (context) => const ProfilSayfa()));
+        },
+        borderRadius: BorderRadius.circular(10),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+          child: Row(
+            children: [
+              CircleAvatar(
+                backgroundColor: Colors.blueAccent.withValues(alpha: 0.2),
+                child: const Icon(Icons.person, color: Colors.blueAccent, size: 20),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      FirebaseAuth.instance.currentUser?.displayName ?? 'Kullanıcı',
+                      style: TextStyle(
+                        color: ThemeColors.textPrimary(context),
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      FirebaseAuth.instance.currentUser?.email ?? '',
+                      style: TextStyle(
+                        color: ThemeColors.textTertiary(context),
+                        fontSize: 12,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              // Çıkış, cihazdaki verileri sildiği için yalnızca
+              // profil sayfasında, gönderilmemiş değişiklik
+              // kontrolüyle birlikte sunuluyor.
+              Icon(Icons.chevron_right, color: ThemeColors.textTertiary(context), size: 18),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -1532,7 +1545,7 @@ class _MainScreenState extends State<MainScreen> {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth >= 600) {
+        if (!UstAda.kullanilir(context)) {
           // Desktop Layout
           return Scaffold(
             body: Row(
@@ -1544,30 +1557,17 @@ class _MainScreenState extends State<MainScreen> {
           );
         } else {
           // Mobile Layout
-          final isDark = Theme.of(context).brightness == Brightness.dark;
           return Scaffold(
-            appBar: AppBar(
-              backgroundColor: isDark ? const Color(0xFF0d0d0d) : Colors.white,
-              title: Text(
-                _menuItems[_selectedIndex]['title'],
-                style: TextStyle(color: isDark ? Colors.white : Colors.black87),
-              ),
-              iconTheme: IconThemeData(color: isDark ? Colors.white : Colors.black87),
-              centerTitle: true,
-              actions: [
-                IconButton(
-                  icon: const Icon(Icons.account_circle, color: Colors.blueAccent),
-                  onPressed: () {
-                    Navigator.push(context, MaterialPageRoute(builder: (context) => const ProfilSayfa()));
-                  },
-                ),
-              ],
-            ),
+            // Ana sayfa ve Projeler üst adayı kendi düğmeleriyle kendileri çizer.
+            appBar: _selectedIndex <= 1 ? null : UstAda(baslik: _menuItems[_selectedIndex]['title'] as String),
             drawer: Drawer(
               backgroundColor: ThemeColors.headerBackground(context),
               child: _buildSideMenu(isDrawer: true),
             ),
             body: _getPage(_selectedIndex),
+            // Ana sayfa yüzen menünün arkasından kayar (alt boşluğunu kendisi
+            // bırakır); diğer sayfalar menünün üstünde biter.
+            extendBody: _selectedIndex == 0,
             bottomNavigationBar: CustomBottomNavBar(
               currentIndex: _appSettings.bottomNavIndexes.indexOf(_selectedIndex),
               onTap: (index) {
