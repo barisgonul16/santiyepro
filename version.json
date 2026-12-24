@@ -1,4 +1,4 @@
 {
   "version": "2.9.9+29",
-  "notes": "v2.9.9 Güncellemesi (yalnızca telefon):\n- Alt menü ve sayfa başlığı yenilendi, Ana Sayfa kartları güzelleşti.\n- Yemek sayfasında ekrana çok daha fazla kayıt sığıyor; öğün dökümü için satıra dokun.\n- Profil artık yan menünün en üstünde.\n- Görevler takviminde günler doğru sütunda.\n- Bilgisayar paketi henüz hazır değil: bilgisayarda \"Sonra\" de, 2.9.8 çalışmaya devam eder."
+  "notes": "v2.9.9 Güncellemesi:\n- Telefonda alt menü ve sayfa başlığı yenilendi; Ana Sayfa kartları güzelleşti.\n- Telefonda Yemek sayfasına çok daha fazla kayıt sığıyor; öğün dökümü için satıra dokun.\n- Telefonda profil artık yan menünün en üstünde.\n- Görevler takviminde günler doğru sütunda."
 }
