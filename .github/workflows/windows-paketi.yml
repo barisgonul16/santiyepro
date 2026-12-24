@@ -1,0 +1,120 @@
+name: Windows paketi
+
+# Windows kurulum paketini (santiyepro.msix) GitHub'da derler; Firebase'in
+# 806 MB'lik dosyasi boylece yerel internetten inmez. Acik depoda ucretsiz.
+#
+# Kullanim: once APK ile surum yayinlanir (ornek: v2.9.9), sonra
+#   gh workflow run windows-paketi.yml -f surum=v2.9.9
+# Paket denetlenir ve o surumun sayfasina eklenir. Var olan dosyanin
+# uzerine yazmaz, version.json'a dokunmaz.
+#
+# Bu dosyayi degistiren istekte (PR) yalnizca derler, yayina dokunmaz.
+# Gereken gizli deger: SECRETS_JSON (secrets.json dosyasinin icerigi).
+
+on:
+  workflow_dispatch:
+    inputs:
+      surum:
+        description: 'Yayin etiketi (ornek: v2.9.9)'
+        required: true
+  pull_request:
+    paths: ['.github/workflows/windows-paketi.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  derle:
+    name: Derle ve denetle
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.surum && format('refs/tags/{0}', inputs.surum) || github.sha }}
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.5'
+          channel: 'stable'
+
+      - name: Gizli ayarlar
+        shell: pwsh
+        env:
+          SECRETS_JSON: ${{ secrets.SECRETS_JSON }}
+        run: |
+          if (-not $env:SECRETS_JSON) { throw 'SECRETS_JSON tanimli degil' }
+          [IO.File]::WriteAllText("$env:RUNNER_TEMP\secrets.json", $env:SECRETS_JSON)
+
+      - name: Derle
+        shell: pwsh
+        run: |
+          flutter build windows --release --dart-define-from-file="$env:RUNNER_TEMP\secrets.json"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dart run msix:create --build-windows false --install-certificate false
+          exit $LASTEXITCODE
+
+      - name: Paketi denetle
+        shell: pwsh
+        env:
+          SURUM: ${{ inputs.surum }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $paket = @(Get-ChildItem build\windows -Recurse -Filter *.msix)
+          if ($paket.Count -ne 1) { throw "Tek paket bekleniyordu, bulunan: $($paket.Count)" }
+          New-Item -ItemType Directory cikti | Out-Null
+          Copy-Item $paket[0].FullName cikti\santiyepro.msix
+          Expand-Archive cikti\santiyepro.msix "$env:RUNNER_TEMP\ic" -Force
+
+          $kimlik = ([xml](Get-Content "$env:RUNNER_TEMP\ic\AppxManifest.xml" -Raw)).Package.Identity
+          $beklenen = [regex]::Match((Get-Content pubspec.yaml -Raw), '(?m)^version:\s*(\d+\.\d+\.\d+)').Groups[1].Value
+          if ($kimlik.Version -ne "$beklenen.0") { throw "Surum uyusmuyor: $($kimlik.Version) / $beklenen" }
+          if ($env:SURUM -and $env:SURUM -ne "v$beklenen") { throw "Etiket $env:SURUM, kod $beklenen" }
+          if ($kimlik.Name -ne 'SantiyePro') { throw "Paket adi farkli: $($kimlik.Name)" }
+
+          # Imza degisirse yeni paket eskisinin uzerine kurulamaz.
+          $imza = (Get-AuthenticodeSignature cikti\santiyepro.msix).SignerCertificate.Thumbprint
+          if ($imza -ne '028BC9922D198EE83D776AA19CB8E82897691E0C') { throw "Imza farkli: $imza" }
+
+          # Gizli ayarlar pakete girmis mi (degerleri yazdirmadan).
+          $kod = [Text.Encoding]::Latin1.GetString([IO.File]::ReadAllBytes("$env:RUNNER_TEMP\ic\data\app.so"))
+          foreach ($a in (Get-Content "$env:RUNNER_TEMP\secrets.json" -Raw | ConvertFrom-Json).PSObject.Properties) {
+            # Turkce harfli degerler derlenmis kodda UTF-16 olarak durur.
+            $utf16 = [Text.Encoding]::Latin1.GetString([Text.Encoding]::Unicode.GetBytes([string]$a.Value))
+            if (-not ($kod.Contains([string]$a.Value) -or $kod.Contains($utf16))) { throw "$($a.Name) pakette yok" }
+          }
+
+          Get-ChildItem "$env:RUNNER_TEMP\ic" -Recurse -File -Include *.dll, *.exe | Sort-Object Name | ForEach-Object Name
+          "Surum $($kimlik.Version), $((Get-Item cikti\santiyepro.msix).Length) bayt"
+          (Get-FileHash cikti\santiyepro.msix).Hash
+
+      - name: Gizli dosyayi sil
+        if: always()
+        shell: pwsh
+        run: Remove-Item "$env:RUNNER_TEMP\secrets.json" -ErrorAction Ignore
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: santiyepro-msix
+          path: cikti/santiyepro.msix
+          if-no-files-found: error
+          retention-days: 3
+
+  yayina-ekle:
+    name: Yayina ekle
+    if: github.event_name == 'workflow_dispatch'
+    needs: derle
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: santiyepro-msix
+      - name: Surum sayfasina yukle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SURUM: ${{ inputs.surum }}
+        run: gh release upload "$SURUM" santiyepro.msix
